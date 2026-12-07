@@ -13,6 +13,9 @@ import {
 import { XLogoIcon } from '@phosphor-icons/react';
 import { useRouteStatus } from '@/context/RouteStatusContext';
 
+const experienceCentreAddress = 'Admiral Plaza Hotel Building - 37C Street - Shop 5 - Khalid Bin Al Waleed Rd - Bur Dubai';
+const retailShopAddress = 'Shop No. 2 - Building 716 Khalid Bin Al Waleed Rd - opposite Main Entrance of Admiral Plaza Hotel - Bur Dubai';
+
 const Footer = () => {
   const { isRouteActive } = useRouteStatus();
   const [emailInput, setEmailInput] = useState('');
@@ -21,7 +24,7 @@ const Footer = () => {
   const [settings, setSettings] = useState({
     phone: '+971 4-354 0566',
     email: 'contact@crownexcel.com',
-    address: 'Al Jahra Building, 2nd floor, 18th St - Al Raffa - Dubai',
+    address: 'Al Jahra Building, 2nd floor, 18th St – Al Raffa – Dubai',
     facebook: '',
     twitter: '',
     instagram: '',
@@ -242,8 +245,8 @@ const Footer = () => {
                     </div>
                     <p className="text-gray-300 leading-relaxed flex flex-col gap-2">
                       <span className=" block text-[14px]"> <span className='font-semibold text-white '>Head Office:</span> {settings.address}</span>
-                      <span className=" block text-[14px]"> <span className='font-semibold text-white '>Experience Centre:</span> Shop No. 2 - Building 716 Khalid Bin Al Waleed Rd - opposite Main Entrance of Admiral Plaza Hotel - Bur Dubai</span>
-                      <span className=" block text-[14px]"> <span className='font-semibold text-white '>Retail Shop:</span> Admiral Plaza Hotel Building - 37C Street - Shop 5 - Khalid Bin Al Waleed Rd - Bur Dubai </span>
+                      <span className=" block text-[14px]"> <span className='font-semibold text-white '>Experience Centre:</span> {experienceCentreAddress}</span>
+                      <span className=" block text-[14px]"> <span className='font-semibold text-white '>Retail Shop:</span> {retailShopAddress}</span>
                     </p>
                   </div>
 
@@ -315,11 +318,11 @@ const Footer = () => {
                 </p>
                 <h4><span className='font-bold text-[14px]'>Experience Centre:</span></h4>
                 <p className="text-gray-300 text-[14px] leading-relaxed max-w-xs mx-auto">
-                   Shop No. 2 - Building 716 Khalid Bin Al Waleed Rd - opposite Main Entrance of Admiral Plaza Hotel - Bur Dubai
+                  {experienceCentreAddress}
                 </p>
                 <h4><span className='font-bold text-[14px]'>Retail Shop:</span></h4>
                 <p className="text-gray-300 text-[14px] leading-relaxed max-w-xs mx-auto">
-                   Admiral Plaza Hotel Building - 37C Street - Shop 5 - Khalid Bin Al Waleed Rd - Bur Dubai - Dubai
+                  {retailShopAddress}
                 </p>
               </div>
               <div className="space-y-2 text-sm text-gray-300">

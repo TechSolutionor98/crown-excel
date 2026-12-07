@@ -23,7 +23,7 @@ import ImgNH_QX5EM_003 from '@/Components/Images/NH.QX5EM.003.webp';
 import ImgNX_BSQEM_001 from '@/Components/Images/NX.BSQEM.001.webp';
 import ImgNX_DGJEM_002 from '@/Components/Images/NX.DGJEM.002.webp';
 import ImgNX_DTGEM_001 from '@/Components/Images/NX.DTGEM.001.webp';
-import ImgWorkstation1 from '@/Components/Images/BestLaptop3.png';
+import Img21FV001RUS from '@/Components/Images/21FV001RUS.webp';
 import ImgWorkstation2 from '@/Components/Images/UnleashLaptop.png';
 import { safeRender } from '@/lib/safe-html';
 
@@ -174,7 +174,7 @@ export default function LaptopProductsGridSection({
       series: 'V Series',
       barcode: '83M4000YGP',
       name: 'Lenovo V15 Gen 6',
-      category: 'Business',
+      category: 'Personal',
       specs: {
         cpu: 'Intel® Processor N100',
         ram: '8GB SODIMM DDR5-4800',
@@ -345,7 +345,7 @@ export default function LaptopProductsGridSection({
         gpu: 'NVIDIA RTX™ 4070 Ada 8GB GDDR6',
         keyboard: 'ThinkPad Spill-Resistant Backlit',
       },
-      image: ImgWorkstation1,
+      image: Img21FV001RUS,
       tag: 'ISV Certified CAD',
     },
     {
