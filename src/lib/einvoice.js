@@ -3,7 +3,6 @@ import { AsYouType, getCountries, getCountryCallingCode, parseDigits, parsePhone
 import phoneMetadata from "libphonenumber-js/metadata.max";
 import { ASP_PROVIDERS } from "../data/einvoiceProviders.js";
 
-export const EINVOICE_HOME = "https://einvoice.crownexcel.ae";
 export const EINVOICE_COLLECTION = "einvoice_submissions";
 export const MAX_CERTIFICATE_SIZE = 5 * 1024 * 1024;
 export const CERTIFICATE_ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";

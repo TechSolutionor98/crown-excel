@@ -21,7 +21,7 @@ import { CgSmartphoneChip } from "react-icons/cg";
 import { FaLongArrowAltDown } from "react-icons/fa";
 import { BiCctv } from "react-icons/bi";
 
-function Navbar({ siteOrigin = "" }) {
+function Navbar() {
   const navLinks = useMemo(() => [
     { label: 'Home', href: '/' },
     {
@@ -130,8 +130,7 @@ function Navbar({ siteOrigin = "" }) {
   // Track if products dropdown is scrolled to bottom
   const [atBottom, setAtBottom] = useState(false);
   const [medNav, setMedNav] = useState(false);
-  const currentPath = usePathname();
-  const pathname = siteOrigin ? "" : currentPath;
+  const pathname = usePathname();
 
   useEffect(() => {
     if (hoveredIndex !== null && visibleNavLinks[hoveredIndex]?.label === 'Products') {
@@ -210,7 +209,7 @@ function Navbar({ siteOrigin = "" }) {
       <div className="navbar font-muli overflow-x-hidden md:overflow-x-visible lg:overflow-x-visible relative w-full max-w-[1536px] mx-auto">
         <div className="navbar-container">
         <div className="logo hidden md:flex">
-        <Link href={siteOrigin + "/"}>
+        <Link href="/">
           <img
             src={logo.src}
             alt="Logo"
@@ -221,7 +220,7 @@ function Navbar({ siteOrigin = "" }) {
         </Link>
       </div>
       <div className="logo flex md:hidden">
-        <Link href={siteOrigin + "/"}>
+        <Link href="/">
           <Image
             src={mobileLogo}
             alt="Mobile Logo"
@@ -256,7 +255,7 @@ function Navbar({ siteOrigin = "" }) {
                   <div className="flex items-center justify-between px-4 py-3 hover:bg-gray-50">
                     {item.href ? (
                       <Link
-                        href={siteOrigin + item.href}
+                        href={item.href}
                         className={`text-base font-semibold flex-1 transition-colors duration-150 ${pathname === item.href ? 'text-white bg-green-900 px-3 py-1 rounded' : 'text-gray-800 hover:text-[#084032]'}`}
                         onClick={() => {
                           if (item.hasDropdown) {
@@ -333,7 +332,7 @@ function Navbar({ siteOrigin = "" }) {
                           return (
                             <li key={j} className={`rounded-lg group hover:bg-[#084032] ${isActive ? 'bg-[#084032]' : ''}`}>
                               <Link
-                                href={siteOrigin + subItem.href}
+                                href={subItem.href}
                                 onClick={() => { setHoveredIndex(null); setOpenDropdownIndex(null); }}
                                 className="flex items-start p-2 gap-2"
                               >
@@ -373,7 +372,7 @@ function Navbar({ siteOrigin = "" }) {
           >
             {item.href ? (
               <Link
-                href={siteOrigin + item.href}
+                href={item.href}
                 className={`flex items-center gap-1 `}
                 onMouseEnter={() => handleMouseEnter(i)}
                 onFocus={() => handleMouseEnter(i)}
@@ -550,7 +549,7 @@ function Navbar({ siteOrigin = "" }) {
                       return (
                         <li key={j} className={`rounded-lg hover:bg-[#084032] group ${isActive ? 'bg-[#084032]' : ''}`}>
                           <Link
-                            href={siteOrigin + subItem.href}
+                            href={subItem.href}
                             onClick={() => { setHoveredIndex(null); setOpenDropdownIndex(null); }}
                             className="flex items-start p-2 gap-2"
                           >
@@ -619,7 +618,7 @@ function Navbar({ siteOrigin = "" }) {
           <div className="p-4 flex flex-col gap-4 h-full">
             <div className="logo-icon-button flex items-center justify-between">
               <div className="logo">
-                <Link href={siteOrigin + '/'}><Image className='text-green-900' onClick={() => closeMobileMenu()} width={100} height={100} src={mobileLogo} alt="Mobile Logo" /></Link>
+                <Link href="/"><Image className='text-green-900' onClick={() => closeMobileMenu()} width={100} height={100} src={mobileLogo} alt="Mobile Logo" /></Link>
               </div>
               <button
                 type="button"
@@ -638,7 +637,7 @@ function Navbar({ siteOrigin = "" }) {
                     <div className="flex items-center justify-between px-3 py-3">
                       {item.href ? (
                         <Link
-                          href={siteOrigin + item.href}
+                          href={item.href}
                           className={`text-base font-semibold flex-1 ${pathname === item.href ? 'text-white bg-green-900 px-3 py-1 rounded' : 'text-gray-800'}`}
                           onClick={() => {
                             if (!item.hasDropdown) closeMobileMenu();
@@ -710,7 +709,7 @@ function Navbar({ siteOrigin = "" }) {
                               return (
                                 <li key={j} className={`rounded-lg group hover:bg-[#084032] ${isActive ? 'bg-[#084032]' : ''}`}>
                                   <Link
-                                    href={siteOrigin + subItem.href}
+                                    href={subItem.href}
                                     onClick={() => closeMobileMenu()}
                                     className="flex items-center gap-3 p-2 rounded-lg"
                                   >

@@ -2,7 +2,6 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const einvoiceHost = [{ type: 'host', value: 'einvoice\\.crownexcel\\.ae' }];
 const einvoiceHeaders = [{
   key: 'Content-Security-Policy',
   value: [
@@ -29,14 +28,8 @@ const nextConfig = {
     ],
   },
   compress: true,
-  async rewrites() {
-    return { beforeFiles: [{ source: '/', has: einvoiceHost, destination: '/einvoice' }] };
-  },
   async headers() {
-    return [
-      { source: '/einvoice', headers: einvoiceHeaders },
-      { source: '/', has: einvoiceHost, headers: einvoiceHeaders },
-    ];
+    return [{ source: '/einvoice', headers: einvoiceHeaders }];
   },
   experimental: {
     optimizePackageImports: [
