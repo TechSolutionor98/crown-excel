@@ -16,6 +16,38 @@ import { useRouteStatus } from '@/context/RouteStatusContext';
 const experienceCentreAddress = 'Admiral Plaza Hotel Building - 37C Street - Shop 5 - Khalid Bin Al Waleed Rd - Bur Dubai';
 const retailShopAddress = 'Shop No. 2 - Building 716 Khalid Bin Al Waleed Rd - opposite Main Entrance of Admiral Plaza Hotel - Bur Dubai';
 
+const companyLinks = [
+  { label: 'Careers', href: '/company/career' },
+  { label: 'Contact Us', href: '/contact-us' },
+  { label: 'E-invoice Registration', href: '/einvoice' },
+  { label: 'About Us', href: '/company/about-us' },
+  { label: 'Our History', href: '/company/company-history' },
+  { label: 'Our Management', href: '/our-management' },
+  { label: 'Blogs', href: '/blogs' },
+];
+
+function CompanyLinks({ links }) {
+  return (
+    <>
+      <h3 className="text-white text-lg md:text-xl font-bold mb-6 md:mb-8 pb-2 border-b border-[#4ade80]/30">Company</h3>
+      <ul className="space-y-3 md:space-y-4">
+        {links.map(({ href, label }) => {
+          // Load E-invoice as a document so its Content Security Policy applies.
+          const LinkComponent = href === '/einvoice' ? 'a' : Link;
+          return (
+            <li key={href}>
+              <LinkComponent href={href} className="text-gray-300 hover:text-[#4ade80] transition-colors md:duration-300 text-sm md:text-base flex items-center group">
+                <span className="w-1.5 h-1.5 md:w-2 md:h-2 bg-[#4ade80] rounded-full mr-2 md:mr-3 group-hover:scale-125 transition-transform"></span>
+                {label}
+              </LinkComponent>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 const Footer = () => {
   const { isRouteActive } = useRouteStatus();
   const [emailInput, setEmailInput] = useState('');
@@ -40,13 +72,7 @@ const Footer = () => {
     { label: 'IT Hardware Wholesale Supplier', href: '/it-hardware-wholesale-supplier-in-dubai-or-uae' },
   ];
 
-  const companyLinks = [
-    { label: 'About Us', href: '/company/about-us' },
-    { label: 'Careers', href: '/company/career' },
-    { label: 'Our History', href: '/company/company-history' },
-    { label: 'Our Management', href: '/our-management' },
-    { label: 'Blogs', href: '/blogs' },
-  ];
+  const activeCompanyLinks = companyLinks.filter(({ href }) => isRouteActive(href));
 
   useEffect(() => {
     // Fetch settings from API
@@ -217,17 +243,7 @@ const Footer = () => {
 
                 {/* Company Links - Takes 2 columns */}
                 <div className="w-[200px]">
-                  <h3 className="text-white text-xl font-bold mb-8 pb-2 border-b border-[#4ade80]/30">Company</h3>
-                  <ul className="space-y-4">
-                    {companyLinks.filter(item => isRouteActive(item.href)).map(item => (
-                      <li key={item.href}>
-                        <Link href={item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors duration-300 flex items-center group">
-                          <span className="w-2 h-2 bg-[#4ade80] rounded-full mr-3 group-hover:scale-125 transition-transform"></span>
-                          {item.label}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  <CompanyLinks links={activeCompanyLinks} />
                 </div>
 
                 {/* Contact & Newsletter - Takes 3 columns */}
@@ -293,17 +309,7 @@ const Footer = () => {
 
               {/* Company */}
               <div>
-                <h3 className="text-white text-lg font-bold mb-6 pb-2 border-b border-[#4ade80]/30">Company</h3>
-                <ul className="space-y-3">
-                  {companyLinks.filter(item => isRouteActive(item.href)).map(item => (
-                    <li key={item.href}>
-                      <Link href={item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors text-sm flex items-center group">
-                        <span className="w-1.5 h-1.5 bg-[#4ade80] rounded-full mr-2 group-hover:scale-125 transition-transform"></span>
-                        {item.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <CompanyLinks links={activeCompanyLinks} />
               </div>
 
             </div>
