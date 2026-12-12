@@ -426,7 +426,7 @@ export default function CommentsListClient({
 
       {/* Table - fills remaining height */}
       <div className="flex-1 overflow-auto w-full rounded-xl border border-gray-150 shadow-sm min-h-0">
-        <table className="min-w-full text-sm">
+        <table className="admin-sticky-actions min-w-full text-sm">
           <thead className="sticky top-0 z-10 bg-[#084032] shadow-sm">
             <tr className="bg-[#084032] text-white text-left font-semibold">
               <th className="px-4 py-3 bg-[#084032]">Blog Post</th>

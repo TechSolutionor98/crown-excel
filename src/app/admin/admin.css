@@ -43,6 +43,24 @@
   font-weight: 600;
 }
 
+.admin-sticky-actions > :is(thead, tbody) > tr > :last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background-color: inherit;
+  box-shadow: -1px 0 0 #dce8e1;
+}
+
+.admin-sticky-actions > tbody > tr > td:last-child:not([colspan]) {
+  /* Keep translucent row highlights opaque over the columns underneath. */
+  background-image: linear-gradient(white, white);
+  background-blend-mode: multiply;
+}
+
+.admin-sticky-actions > tbody > tr > td:last-child:has([aria-expanded="true"]) {
+  z-index: 2;
+}
+
 .admin-button {
   background-color: #3b82f6;
   color: white;

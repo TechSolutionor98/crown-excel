@@ -298,8 +298,8 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
           ))}
         </div>
       ) : (
-        <div className="bg-white rounded-lg shadow overflow-hidden">
-          <table className="w-full">
+        <div className="bg-white rounded-lg shadow overflow-x-auto">
+          <table className="admin-sticky-actions w-full">
             <thead>
               <tr className="bg-gray-50 border-b">
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Preview</th>

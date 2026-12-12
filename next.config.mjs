@@ -2,6 +2,19 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const einvoiceHost = [{ type: 'host', value: 'einvoice\\.crownexcel\\.ae' }];
+const einvoiceHeaders = [{
+  key: 'Content-Security-Policy',
+  value: [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "base-uri 'self'",
+  ].join('; '),
+}];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -16,6 +29,15 @@ const nextConfig = {
     ],
   },
   compress: true,
+  async rewrites() {
+    return { beforeFiles: [{ source: '/', has: einvoiceHost, destination: '/einvoice' }] };
+  },
+  async headers() {
+    return [
+      { source: '/einvoice', headers: einvoiceHeaders },
+      { source: '/', has: einvoiceHost, headers: einvoiceHeaders },
+    ];
+  },
   experimental: {
     optimizePackageImports: [
       'lucide-react',

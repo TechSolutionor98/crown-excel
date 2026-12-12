@@ -561,7 +561,7 @@ export default function WholesaleLandingPageClient() {
 
         {/* 5. Products Table */}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs border-collapse">
+          <table className="admin-sticky-actions w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-[#084032] text-white font-semibold">
                 <th className="py-3 px-3.5 w-14 text-center">Slot</th>

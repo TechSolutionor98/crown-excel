@@ -458,7 +458,7 @@ export default function ProductCatalogCardsClient() {
               </button>
             </div>
           ) : (
-            <table className="w-full text-left border-collapse">
+            <table className="admin-sticky-actions w-full text-left border-collapse">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200 text-[11px] font-bold text-gray-600 uppercase tracking-wider">
                   <th className="py-3 px-4 text-center w-16">Select</th>

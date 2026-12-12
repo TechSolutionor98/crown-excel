@@ -126,7 +126,7 @@ export default function ContactTableClient({ initialData = [], apiBase = process
       </div>
 
       <div style={{ overflowX: "auto", maxHeight: "580px", overflowY: "auto" }} className="w-full max-w-full rounded-lg border border-gray-200 shadow-xs">
-        <table style={{ whiteSpace: "nowrap" }} className="w-full text-sm border-collapse">
+        <table className="admin-sticky-actions w-full text-sm border-collapse whitespace-nowrap">
           <thead className="sticky top-0 z-10">
             <tr className="bg-[#084032] text-white text-xs uppercase tracking-wider">
               <th className="px-4 py-3.5 font-semibold text-left">Inquiry #</th>

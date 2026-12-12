@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useSelectedLayoutSegment } from "next/navigation";
 import Script from "next/script";
+
+export function WebsiteTracking({ children }) {
+  return useSelectedLayoutSegment() === "einvoice" ? null : children;
+}
 
 export default function AnalyticsTracker({ settings }) {
   const pathname = usePathname();
@@ -13,7 +17,6 @@ export default function AnalyticsTracker({ settings }) {
   const gaId = settings?.googleAnalyticsId || "G-VFS3Y19LDP";
 
   useEffect(() => {
-    // Only track if we are NOT on an admin route
     if (isAdminRoute) return;
 
     // Build the full path
@@ -57,7 +60,6 @@ export default function AnalyticsTracker({ settings }) {
     }
   }, [pathname, searchParams, settings, isAdminRoute, gaId]);
 
-  // If on admin route, don't inject tracking scripts
   if (isAdminRoute) return null;
 
   return (

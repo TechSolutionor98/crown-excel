@@ -333,7 +333,7 @@ export default function BlogsListClient({ initialData = [], apiBase = '' }) {
 
       {/* Blogs Table */}
       <div className="overflow-x-auto w-full rounded-lg border border-gray-150 shadow-xs">
-        <table className="min-w-full text-sm">
+        <table className="admin-sticky-actions min-w-full text-sm">
           <thead>
             <tr className="bg-[#084032] text-white text-left font-semibold">
               {/* Checkbox Column (Rendered ONLY in Bulk Management Mode) */}

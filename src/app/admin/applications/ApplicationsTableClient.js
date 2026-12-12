@@ -98,7 +98,7 @@ export default function ApplicationsTableClient({ initialData = [], apiBase = pr
       </div>
 
       <div style={{ overflowX: "auto", maxHeight: "520px", overflowY: "auto" }} className="w-full rounded-lg border border-gray-200">
-        <table style={{ whiteSpace: "nowrap" }} className="w-full text-sm overflow-hidden">
+        <table className="admin-sticky-actions w-full text-sm whitespace-nowrap">
           <thead className="sticky top-0 z-10">
             <tr className="bg-[#084032] text-white">
               <th className="px-3 py-3 font-semibold text-left">App #</th>

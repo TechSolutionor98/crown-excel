@@ -16,7 +16,7 @@ import { useRouteStatus } from '@/context/RouteStatusContext';
 const experienceCentreAddress = 'Admiral Plaza Hotel Building - 37C Street - Shop 5 - Khalid Bin Al Waleed Rd - Bur Dubai';
 const retailShopAddress = 'Shop No. 2 - Building 716 Khalid Bin Al Waleed Rd - opposite Main Entrance of Admiral Plaza Hotel - Bur Dubai';
 
-const Footer = () => {
+const Footer = ({ siteOrigin = "" }) => {
   const { isRouteActive } = useRouteStatus();
   const [emailInput, setEmailInput] = useState('');
   const [loadingEmail, setLoadingEmail] = useState(false);
@@ -206,7 +206,7 @@ const Footer = () => {
                   <ul className="space-y-4">
                     {serviceLinks.filter(item => isRouteActive(item.href)).map(item => (
                       <li key={item.href}>
-                        <Link href={item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors duration-300 flex items-center group">
+                        <Link href={siteOrigin + item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors duration-300 flex items-center group">
                           <span className="w-2 h-2 bg-[#4ade80] rounded-full mr-3 group-hover:scale-125 transition-transform"></span>
                           {item.label}
                         </Link>
@@ -221,7 +221,7 @@ const Footer = () => {
                   <ul className="space-y-4">
                     {companyLinks.filter(item => isRouteActive(item.href)).map(item => (
                       <li key={item.href}>
-                        <Link href={item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors duration-300 flex items-center group">
+                        <Link href={siteOrigin + item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors duration-300 flex items-center group">
                           <span className="w-2 h-2 bg-[#4ade80] rounded-full mr-3 group-hover:scale-125 transition-transform"></span>
                           {item.label}
                         </Link>
@@ -282,7 +282,7 @@ const Footer = () => {
                 <ul className="space-y-3">
                   {serviceLinks.filter(item => isRouteActive(item.href)).map(item => (
                     <li key={item.href}>
-                      <Link href={item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors text-sm flex items-center group">
+                      <Link href={siteOrigin + item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors text-sm flex items-center group">
                         <span className="w-1.5 h-1.5 bg-[#4ade80] rounded-full mr-2 group-hover:scale-125 transition-transform"></span>
                         {item.mobileLabel || item.label}
                       </Link>
@@ -297,7 +297,7 @@ const Footer = () => {
                 <ul className="space-y-3">
                   {companyLinks.filter(item => isRouteActive(item.href)).map(item => (
                     <li key={item.href}>
-                      <Link href={item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors text-sm flex items-center group">
+                      <Link href={siteOrigin + item.href} className="text-gray-300 hover:text-[#4ade80] transition-colors text-sm flex items-center group">
                         <span className="w-1.5 h-1.5 bg-[#4ade80] rounded-full mr-2 group-hover:scale-125 transition-transform"></span>
                         {item.label}
                       </Link>

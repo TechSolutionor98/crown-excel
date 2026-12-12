@@ -95,7 +95,7 @@ export default function ReviewsTableClient({ initialData = [], apiBase = process
       )}
 
       <div className="overflow-x-auto w-full">
-        <table className="min-w-full text-sm shadow border border-gray-100">
+        <table className="admin-sticky-actions min-w-full text-sm shadow border border-gray-100">
           <thead>
             <tr className="bg-[#084032] text-white text-left">
               <th className="px-4 py-3 font-semibold">ID</th>

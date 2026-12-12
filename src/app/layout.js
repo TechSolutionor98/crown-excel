@@ -4,7 +4,7 @@ import LayoutShell from "@/Components/Layout/LayoutShell";
 import { getDb } from "@/lib/mongodb";
 import CustomScripts from "@/Components/Layout/CustomScripts";
 import { Suspense } from "react";
-import AnalyticsTracker from "@/Components/Layout/AnalyticsTracker";
+import AnalyticsTracker, { WebsiteTracking } from "@/Components/Layout/AnalyticsTracker";
 import { unstable_cache } from "next/cache";
 
 const geistSans = Geist({
@@ -101,57 +101,61 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        {/* Google Tag Manager / Google Analytics */}
-        <script async src={`https://www.googletagmanager.com/gtm.js?id=${gaId}`} />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${gaId}');
-            `,
-          }}
-        />
+        <WebsiteTracking>
+          {/* Google Tag Manager / Google Analytics */}
+          <script async src={`https://www.googletagmanager.com/gtm.js?id=${gaId}`} />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', '${gaId}');
+              `,
+            }}
+          />
+        </WebsiteTracking>
       </head>
       <body
         suppressHydrationWarning
         style={{ backgroundColor: "white" }}
         className={`${geistSans.variable} ${geistMono.variable} ${montserrat.variable} ${mulish.variable} ${anton.variable} antialiased`}
       >
-        {/* Google Tag Manager (noscript) */}
-        {settings?.googleTagManagerId && (
-          <noscript
-            dangerouslySetInnerHTML={{
-              __html: `
-                <iframe src="https://www.googletagmanager.com/ns.html?id=${settings.googleTagManagerId}"
-                height="0" width="0" style="display:none;visibility:hidden"></iframe>
-              `
-            }}
-          />
-        )}
-
-        {/* Facebook Pixel (noscript) */}
-        {settings?.facebookPixelId && (
-          <noscript>
-            <img
-              height="1"
-              width="1"
-              style={{ display: "none" }}
-              src={`https://www.facebook.com/tr?id=${settings.facebookPixelId}&ev=PageView&noscript=1`}
-              alt=""
+        <WebsiteTracking>
+          {/* Google Tag Manager (noscript) */}
+          {settings?.googleTagManagerId && (
+            <noscript
+              dangerouslySetInnerHTML={{
+                __html: `
+                  <iframe src="https://www.googletagmanager.com/ns.html?id=${settings.googleTagManagerId}"
+                  height="0" width="0" style="display:none;visibility:hidden"></iframe>
+                `
+              }}
             />
-          </noscript>
-        )}
+          )}
 
-        {/* Dynamic tracking pixel script loader and transition tracker */}
-        <Suspense fallback={null}>
-          <AnalyticsTracker settings={settings} />
-        </Suspense>
+          {/* Facebook Pixel (noscript) */}
+          {settings?.facebookPixelId && (
+            <noscript>
+              <img
+                height="1"
+                width="1"
+                style={{ display: "none" }}
+                src={`https://www.facebook.com/tr?id=${settings.facebookPixelId}&ev=PageView&noscript=1`}
+                alt=""
+              />
+            </noscript>
+          )}
 
-        {/* Client side custom head & body scripts injector */}
-        <CustomScripts settings={settings} />
+          {/* Dynamic tracking pixel script loader and transition tracker */}
+          <Suspense fallback={null}>
+            <AnalyticsTracker settings={settings} />
+          </Suspense>
 
+          {/* Client side custom head & body scripts injector */}
+          <CustomScripts settings={settings} />
+
+        </WebsiteTracking>
         <LayoutShell initialInactiveRoutes={inactiveRoutes}>{children}</LayoutShell>
       </body>
     </html>

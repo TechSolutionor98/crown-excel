@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getDb } from "@/lib/mongodb";
 import crypto from "crypto";
 import { logActivity } from "@/lib/activity-logger";
+import { setAdminSession } from "@/lib/adminSession";
 
 function hashPassword(password) {
   return crypto.createHash("sha256").update(password + "cms_salt_2024").digest("hex");
@@ -26,6 +27,7 @@ export async function POST(request) {
         }
       });
       response.cookies.set("jwt", token, { httpOnly: true, path: "/" });
+      setAdminSession(response, "super_admin", ["super_admin"]);
       return response;
     }
 
@@ -63,6 +65,7 @@ export async function POST(request) {
           }
         });
         response.cookies.set("jwt", token, { httpOnly: true, path: "/" });
+        setAdminSession(response, user._id.toString(), uRoles);
         return response;
       }
     }

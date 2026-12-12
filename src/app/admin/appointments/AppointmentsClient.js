@@ -220,7 +220,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
         /* ── Table ── */
         <div className="overflow-x-auto rounded-xl border border-gray-200">
-          <table className="w-full text-sm">
+          <table className="admin-sticky-actions w-full text-sm">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-12">#</th>

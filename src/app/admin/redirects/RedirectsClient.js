@@ -297,7 +297,7 @@ export default function RedirectsClient({ initialRedirects = [], apiBase, initia
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
+            <table className="admin-sticky-actions w-full border-collapse">
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Redirect From</th>

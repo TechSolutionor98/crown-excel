@@ -178,7 +178,7 @@ export default function ProductCatalogSelector({ value = {}, onChange, disabled 
 
       {/* Simple Table Layout */}
       <div className="overflow-x-auto rounded-lg border border-gray-200 max-h-[460px]">
-        <table className="w-full text-left border-collapse text-xs">
+        <table className="admin-sticky-actions w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-gray-50 border-b border-gray-200 font-bold text-gray-600 uppercase tracking-wider text-[10px]">
               <th className="py-2.5 px-3 text-center w-12">Select</th>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Navbar from "@/Components/Navbar/navbar";
 import Footer from "@/Components/Footer/footer";
@@ -7,16 +8,22 @@ import ScrollToTopButton from "@/app/_components/ScrollToTopButton/ScrollToTopBu
 
 import { RouteStatusProvider } from "@/context/RouteStatusContext";
 
+// The hostname only changes with a full navigation.
+const subscribeToHostname = () => () => {};
+const getSiteOrigin = () => window.location.hostname === "einvoice.crownexcel.ae" ? "https://www.crownexcel.ae" : "";
+const getServerSiteOrigin = () => "";
+
 export default function LayoutShell({ children, initialInactiveRoutes = [] }) {
   const pathname = usePathname();
-  const isAdminRoute = pathname?.startsWith("/admin");
+  const siteOrigin = useSyncExternalStore(subscribeToHostname, getSiteOrigin, getServerSiteOrigin);
+  const hasSiteChrome = !pathname?.startsWith("/admin");
 
   return (
     <RouteStatusProvider initialInactiveRoutes={initialInactiveRoutes}>
-      {!isAdminRoute && <Navbar />}
+      {hasSiteChrome && <Navbar siteOrigin={siteOrigin} />}
       {children}
-      {!isAdminRoute && <Footer />}
-      {!isAdminRoute && <ScrollToTopButton />}
+      {hasSiteChrome && <Footer siteOrigin={siteOrigin} />}
+      {hasSiteChrome && <ScrollToTopButton />}
     </RouteStatusProvider>
   );
 }

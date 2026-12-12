@@ -18,6 +18,7 @@ const ROLE_ALLOWED_ROUTES = {
     "/admin",
     "/admin/applications",
     "/admin/contact-submissions",
+    "/admin/einvoice",
     "/admin/reviews",
     "/admin/settings",
     "/admin/pages",
@@ -158,6 +159,7 @@ export default function AdminLayout({ children, title = '' }) {
   const navLinks = [
     { href: "/admin/applications", label: "Job Applications", group: "Management" },
     { href: "/admin/contact-submissions", label: "Inquiry Form", group: "Management" },
+    { href: "/admin/einvoice", label: "E-invoice Form", group: "Management" },
     { href: "/admin/reviews", label: "Reviews", group: "Management" },
     { href: "/admin/settings", label: "Business Settings", group: "Management" },
     { href: "/admin/pages", label: "Pages & Routes", group: "CMS" },

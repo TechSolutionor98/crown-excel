@@ -314,7 +314,7 @@ export default function PagesClient({ initialRoutes = [], apiBase, initialError 
           </div>
         ) : (
           <div className="overflow-auto max-h-[500px] min-h-[350px]">
-            <table className="w-full border-collapse">
+            <table className="admin-sticky-actions w-full border-collapse">
               <thead className="sticky top-0 bg-gray-50 border-b border-gray-200 z-10">
                 <tr className="bg-gray-50">
                   <th className="px-4 py-2 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Route Path</th>
@@ -428,6 +428,7 @@ export default function PagesClient({ initialRoutes = [], apiBase, initialError 
                       <td className="px-4 py-2 text-right">
                         <div className="relative inline-block text-left dropdown-container">
                           <button
+                            aria-expanded={activeDropdownId === route._id}
                             onClick={(e) => {
                               e.stopPropagation();
                               setActiveDropdownId(activeDropdownId === route._id ? null : route._id);

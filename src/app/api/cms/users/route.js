@@ -3,6 +3,7 @@ import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import crypto from 'crypto';
 import { logActivity } from '@/lib/activity-logger';
+import { getAdminSessionRoles } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.NEXT_PUBLIC_ADMIN_ORIGIN || '*',
@@ -16,30 +17,6 @@ export async function OPTIONS() {
 
 function jsonResponse(data, status = 200) {
   return NextResponse.json(data, { status, headers: CORS_HEADERS });
-}
-
-function getUserFromRequest(request) {
-  const token = request.cookies.get("jwt")?.value;
-  if (!token) return null;
-  if (token === "demo-jwt-token") {
-    return { role: "super_admin", roles: ["super_admin"] };
-  }
-  try {
-    const decoded = JSON.parse(Buffer.from(token, 'base64').toString('utf-8'));
-    return {
-      ...decoded,
-      roles: Array.isArray(decoded.roles) ? decoded.roles : (decoded.role ? [decoded.role] : [])
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
-function isSuperAdmin(user) {
-  if (!user) return false;
-  if (user.role === 'super_admin') return true;
-  if (Array.isArray(user.roles) && user.roles.includes('super_admin')) return true;
-  return false;
 }
 
 // Simple password hashing (in production, use bcrypt)
@@ -141,9 +118,8 @@ export async function GET() {
 // POST /api/cms/users → Create new user
 export async function POST(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!isSuperAdmin(user)) {
-      return jsonResponse({ error: 'Access denied. Only super admin can manage users.' }, 403);
+    if (!(await getAdminSessionRoles()).includes('super_admin')) {
+      return jsonResponse({ error: 'Sign in as a super admin to manage users.' }, 403);
     }
     const body = await request.json();
     const { name, email, password, role = 'editor', roles, assignedWebsites = [] } = body;
@@ -205,9 +181,8 @@ export async function POST(request) {
 // PATCH /api/cms/users → Update user
 export async function PATCH(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!isSuperAdmin(user)) {
-      return jsonResponse({ error: 'Access denied. Only super admin can manage users.' }, 403);
+    if (!(await getAdminSessionRoles()).includes('super_admin')) {
+      return jsonResponse({ error: 'Sign in as a super admin to manage users.' }, 403);
     }
     const body = await request.json();
     const { id, role, roles, assignedWebsites, status, name, email, password } = body;
@@ -267,9 +242,8 @@ export async function PATCH(request) {
 // DELETE /api/cms/users → Delete user
 export async function DELETE(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!isSuperAdmin(user)) {
-      return jsonResponse({ error: 'Access denied. Only super admin can manage users.' }, 403);
+    if (!(await getAdminSessionRoles()).includes('super_admin')) {
+      return jsonResponse({ error: 'Sign in as a super admin to manage users.' }, 403);
     }
     const url = new URL(request.url);
     const id = url.searchParams.get('id');
