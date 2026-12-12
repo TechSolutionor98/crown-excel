@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { getDb } from "@/lib/mongodb";
 import { EINVOICE_COLLECTION, formatDubaiTime, getReviewRows, STEPS } from "@/lib/einvoice";
+import {
+  REGISTRATION_HEADERS, REGISTRATION_SORT, normalizeRegistrationPageSize, normalizeRegistrationSearch,
+  registrationCsvRow, registrationFilter, registrationPageHref,
+} from "@/lib/einvoiceRegistrations";
 import { hasEinvoiceAdminAccess } from "@/lib/adminSession";
 import { ArrowUpRight, Download, FileText, Inbox } from "lucide-react";
+import RegistrationToolbar from "./RegistrationToolbar";
 import ViewRegistration from "./ViewRegistration";
 import styles from "./registrations.module.css";
 
 export const metadata = { title: "E-invoice Form" };
 export const dynamic = "force-dynamic";
-const PAGE_SIZE = 20;
-const HEADERS = ["#", "Registered entity", "Contact name", "Email", "Mobile", "Country", "Relationship", "Submitted at", "Action"];
-
-function csvCell(value) {
-  const text = String(value ?? "");
-  const safe = /^\s*[=+@-]|^[\t\r\n]/.test(text) ? "'" + text : text;
-  return '"' + safe.replaceAll('"', '""') + '"';
-}
+const HEADERS = [...REGISTRATION_HEADERS, "Action"];
 
 function downloadDetailsHref(reference, submittedAt, sections) {
   const rows = [
@@ -24,7 +22,7 @@ function downloadDetailsHref(reference, submittedAt, sections) {
     ["Registration", "Submitted at", submittedAt],
     ...sections.flatMap(({ title, fields }) => fields.map(({ label, value }) => [title, label, value])),
   ];
-  const csv = rows.map(row => row.map(csvCell).join(",")).join("\r\n");
+  const csv = rows.map(registrationCsvRow).join("\r\n");
   return "data:text/csv;charset=utf-8," + encodeURIComponent("\uFEFF" + csv);
 }
 
@@ -74,12 +72,12 @@ function SubmissionDetails({ submission, submittedAt }) {
   );
 }
 
-function RegistrationsTable({ submissions, page, total }) {
-  const offset = (page - 1) * PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+function RegistrationsTable({ submissions, page, pageSize, query, total }) {
+  const offset = (page - 1) * pageSize;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
-    <div className="w-full min-w-0 rounded-xl bg-white p-4 shadow-md sm:p-6">
+    <>
       <div className={styles.tableViewport}
         role="region" aria-label="E-invoice registrations table" tabIndex={0}>
         <table className="admin-sticky-actions w-full border-collapse text-left text-sm whitespace-nowrap">
@@ -116,7 +114,7 @@ function RegistrationsTable({ submissions, page, total }) {
                 <td colSpan={HEADERS.length} className={styles.emptyCell}>
                   <div className={styles.emptyMessage}>
                     <Inbox size={22} aria-hidden="true" />
-                    <span>No registrations yet</span>
+                    <span>{query ? "No matching registrations" : "No registrations yet"}</span>
                   </div>
                 </td>
               </tr>
@@ -130,17 +128,20 @@ function RegistrationsTable({ submissions, page, total }) {
         </p>
         {totalPages > 1 && (
           <nav className="flex items-center gap-2" aria-label="Registration pages">
-            {page > 1 && <Link className="rounded-lg border border-gray-200 px-4 py-2 font-medium hover:bg-[#e6f9f0]" href={`?page=${page - 1}`}>Previous</Link>}
+            {page > 1 && <Link scroll={false} className="rounded-lg border border-gray-200 px-4 py-2 font-medium hover:bg-[#e6f9f0]" href={registrationPageHref(query, pageSize, page - 1)}>Previous</Link>}
             <span className="px-2 font-semibold text-[#084032]">{page} / {totalPages}</span>
-            {page < totalPages && <Link className="rounded-lg border border-gray-200 px-4 py-2 font-medium hover:bg-[#e6f9f0]" href={`?page=${page + 1}`}>Next</Link>}
+            {page < totalPages && <Link scroll={false} className="rounded-lg border border-gray-200 px-4 py-2 font-medium hover:bg-[#e6f9f0]" href={registrationPageHref(query, pageSize, page + 1)}>Next</Link>}
           </nav>
         )}
       </div>
-    </div>
+    </>
   );
 }
 
 export default async function AdminEinvoicePage({ searchParams }) {
+  const params = (await searchParams) ?? {};
+  const query = normalizeRegistrationSearch(params.q);
+  const pageSize = normalizeRegistrationPageSize(params.pageSize);
   let submissions = [];
   let total = 0;
   let page = 1;
@@ -149,13 +150,14 @@ export default async function AdminEinvoicePage({ searchParams }) {
   try {
     authorized = await hasEinvoiceAdminAccess();
     if (authorized) {
-      const requested = Number((await searchParams).page);
+      const requested = Number(params.page);
+      const filter = registrationFilter(query);
       const collection = (await getDb()).collection(EINVOICE_COLLECTION);
-      total = await collection.countDocuments();
-      const lastPage = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      total = await collection.countDocuments(filter);
+      const lastPage = Math.max(1, Math.ceil(total / pageSize));
       if (Number.isSafeInteger(requested)) page = Math.max(1, Math.min(requested, lastPage));
-      submissions = await collection.find({}, { projection: { "certificate.data": 0 } })
-        .sort({ createdAt: -1, _id: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).toArray();
+      submissions = await collection.find(filter, { projection: { "certificate.data": 0 } })
+        .sort(REGISTRATION_SORT).skip((page - 1) * pageSize).limit(pageSize).toArray();
     }
   } catch (err) {
     console.error("Failed to load e-invoice registrations", err.name);
@@ -178,9 +180,12 @@ export default async function AdminEinvoicePage({ searchParams }) {
         <h1 className="text-2xl font-bold text-[#084032] sm:text-3xl">E-invoice Form</h1>
         {!error && <p className="mt-1 text-sm text-gray-600">{total} {total === 1 ? "registration" : "registrations"}</p>}
       </header>
-      {error
-        ? <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">{error}</p>
-        : <RegistrationsTable submissions={submissions} page={page} total={total} />}
+      <div className="w-full min-w-0 rounded-xl bg-white p-4 shadow-md sm:p-6">
+        <RegistrationToolbar query={query} pageSize={pageSize} canExport={!error && total > 0} />
+        {error
+          ? <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">{error}</p>
+          : <RegistrationsTable submissions={submissions} page={page} pageSize={pageSize} query={query} total={total} />}
+      </div>
     </div>
   );
 }
