@@ -8,8 +8,10 @@ import {
 } from "lucide-react";
 import { ASP_PROVIDERS, ASP_REGISTER_URL } from "@/data/einvoiceProviders";
 import {
-  CERTIFICATE_ACCEPT, cleanEinvoiceFields, CONSENT_TEXT, COUNTRIES, formatDubaiTime, getReviewRows,
-  PEPPOL_OPTIONS, RELATIONSHIPS, STEPS, TEXT_LIMITS, validateCertificate, validateEinvoice, YES_NO,
+  CERTIFICATE_ACCEPT, cleanEinvoiceFields, CONSENT_TEXT, COUNTRIES, formatDubaiTime, getDubaiDate, getMobileError,
+  getMobileInputDigits, getReviewRows, mobileLengthHint, MOBILE_COUNTRIES, parseEinvoiceMobile, PEPPOL_OPTIONS,
+  RELATIONSHIPS, STEPS, TEXT_LIMITS,
+  validateCertificateContent, validateEinvoice, YES_NO,
 } from "@/lib/einvoice";
 import heroArt from "../../../public/images/einvoice-hero.webp";
 import styles from "./einvoice.module.css";
@@ -90,7 +92,9 @@ function SearchSelect({ name, label, hint, placeholder, options, value, onChange
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
   const input = useRef(null);
-  const filtered = options.filter(option => (option.label + " " + option.value).toLowerCase().includes(query.trim().toLowerCase()));
+  const search = query.trim().toLowerCase();
+  const filtered = options.filter(option =>
+    [option.label, option.value, option.callingCode].some(part => part?.toLowerCase().includes(search)));
   const selected = options.find(option => option.value === value);
   const listId = name + "-list";
   const activeId = active >= 0 && filtered[active] ? listId + "-" + filtered[active].value : undefined;
@@ -149,14 +153,72 @@ function SearchSelect({ name, label, hint, placeholder, options, value, onChange
             <li key={option.value} id={listId + "-" + option.value} role="option"
               aria-selected={option.value === value} data-active={index === active}
               onMouseDown={event => event.preventDefault()} onClick={() => choose(option)}>
-              {option.label}
-              {option.value === value && <Check size={14} aria-hidden="true" />}
+              <span>{option.label}</span>
+              <span className={styles.optionDetails}>
+                {option.callingCode}
+                {option.value === value && <Check size={14} aria-hidden="true" />}
+              </span>
             </li>
           ))}
           {filtered.length === 0 && <li role="presentation">No matching options.</li>}
         </ul>
       </div>
     </Field>
+  );
+}
+
+function MobileField({ country, number, errors, onChange }) {
+  const [touched, setTouched] = useState(false);
+  const [inputError, setInputError] = useState("");
+  const plan = MOBILE_COUNTRIES.find(option => option.value === country);
+  const maxLength = plan && Math.max(...plan.lengths);
+  const hint = plan ? mobileLengthHint(plan) : "Select your mobile country first.";
+  const error = inputError || errors.mobile || (touched && plan && number ? getMobileError(number, country) : "");
+
+  function updateNumber(value) {
+    const digits = getMobileInputDigits(value, country);
+    if (digits === null || digits.length > maxLength) {
+      setInputError(digits === null ? "Enter or paste a mobile number for " + plan.label + "." : hint);
+      return;
+    }
+    setInputError("");
+    onChange("mobile", digits);
+  }
+
+  function pasteNumber(event) {
+    event.preventDefault();
+    const pasted = event.clipboardData.getData("text").trim();
+    if (!pasted) return;
+    const parsed = parseEinvoiceMobile(pasted, country);
+    if (parsed) {
+      updateNumber(parsed.nationalNumber);
+      return;
+    }
+    const { selectionStart, selectionEnd } = event.currentTarget;
+    updateNumber(number.slice(0, selectionStart) + pasted + number.slice(selectionEnd));
+  }
+
+  return (
+    <div className={styles.mobileField}>
+      <SearchSelect name="mobileCountry" label="Mobile country" placeholder="Search country or calling code"
+        options={MOBILE_COUNTRIES} value={country} onChange={(name, value) => {
+          if (value !== country) {
+            setTouched(false);
+            setInputError("");
+          }
+          onChange(name, value);
+        }} error={errors.mobileCountry} />
+      <Field name="mobile" label="Mobile number" hint={hint} error={error}>
+        <div className={styles.phoneControl}>
+          {plan && <span id="mobile-calling-code" className={styles.phonePrefix}>{plan.callingCode}</span>}
+          <input id="mobile" name="mobile" className={styles.control} type="tel" inputMode="numeric" autoComplete="tel-national"
+            value={number} onChange={event => updateNumber(event.target.value)} onPaste={pasteNumber} onBlur={() => setTouched(true)}
+            maxLength={maxLength} required disabled={!plan} placeholder="Enter mobile number"
+            aria-invalid={!!error}
+            aria-describedby={[plan && "mobile-calling-code", describedBy("mobile", hint, error)].filter(Boolean).join(" ")} />
+        </div>
+      </Field>
+    </div>
   );
 }
 
@@ -218,27 +280,19 @@ function Review({ fields, onEdit }) {
 
 function Progress({ step, furthest, goTo }) {
   return (
-    <aside className={styles.sidebar}>
-      <nav className={styles.progress} aria-label="Registration progress">
-        <div className={styles.progressTitle}><strong>Your progress</strong><span>{step + 1} of {STEPS.length}</span></div>
-        <progress aria-label="Current step" value={step + 1} max={STEPS.length} />
-        <ol>
-          {STEPS.map(({ title, description }, index) => (
-            <li key={title}>
-              <button type="button" disabled={index > furthest} aria-current={step === index ? "step" : undefined}
-                data-completed={index < furthest} onClick={() => goTo(index)}>
-                <span className={styles.stepNumber}>{index < furthest && index !== step ? <Check size={14} aria-hidden="true" /> : index + 1}</span>
-                <span className={styles.stepLabel}><strong>{title}</strong><small>{description}</small></span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <div className={styles.prep}>
-        <FileText size={19} aria-hidden="true" />
-        <div><strong>Before you begin</strong><p>Have your company registration certificate and tax details ready.</p></div>
-      </div>
-    </aside>
+    <nav className={styles.progress} aria-label="Registration progress">
+      <ol>
+        {STEPS.map(({ title, description }, index) => (
+          <li key={title}>
+            <button type="button" disabled={index > furthest} aria-current={step === index ? "step" : undefined}
+              data-completed={index < furthest} onClick={() => goTo(index)}>
+              <span className={styles.stepNumber} aria-hidden="true">{index < furthest && index !== step ? <Check size={15} /> : index + 1}</span>
+              <span className={styles.stepLabel}><strong>{title}</strong><small>{description}</small></span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }
 
@@ -254,6 +308,7 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
   const [reference, setReference] = useState("");
   const form = useRef(null);
   const heading = useRef(null);
+  const certificateSelection = useRef(0);
   const submissionInFlight = useRef(false);
   const fields = cleanEinvoiceFields(values);
   const Icon = STEP_ICONS[step];
@@ -271,12 +326,23 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
   }
 
   function update(name, value) {
-    setValues(previous => ({ ...previous, [name]: value }));
-    setErrors(previous => ({ ...previous, [name]: undefined }));
+    setValues(previous => ({
+      ...previous,
+      [name]: value,
+      ...(name === "mobileCountry" && value !== previous.mobileCountry && { mobile: "" }),
+    }));
+    setErrors(previous => ({
+      ...previous, [name]: undefined,
+      ...(name === "mobileCountry" && { mobile: undefined }),
+      ...(name === "country" && { taxId: undefined, postalCode: undefined }),
+    }));
   }
 
-  function changeCertificate(file) {
-    const error = file ? validateCertificate(file) : "";
+  async function changeCertificate(file) {
+    const selection = ++certificateSelection.current;
+    setCertificate(null);
+    const error = file ? await validateCertificateContent(file) : "";
+    if (certificateSelection.current !== selection) return;
     setCertificate(error ? null : file);
     setErrors(previous => ({ ...previous, certificate: error }));
   }
@@ -351,19 +417,26 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
   return (
     <main className={styles.portal}>
       <section className={styles.hero} aria-labelledby="einvoice-title">
-        <div className={styles.heroInner}>
-          <div className={styles.heroCopy}>
-            <p className={styles.heroKicker}>UAE e-invoicing</p>
-            <h1 id="einvoice-title">Crown Excel e-invoice registration</h1>
-            <p className={styles.heroDescription}>Submit your company and invoicing details to complete your partner registration.</p>
-            {!reference && (
-              <a className={styles.heroAction} href="#einvoice-registration-form">
-                Go to the form <ArrowDown size={17} aria-hidden="true" />
-              </a>
-            )}
-          </div>
-          <Image className={styles.heroArt} src={heroArt} alt="" unoptimized loading="eager" fetchPriority="high" />
+        <div className={styles.heroCopy}>
+          <p className={styles.heroKicker}>Crown Excel partner portal</p>
+          <h1 id="einvoice-title">E-invoice registration</h1>
+          <p className={styles.heroDescription}>Register your company and share the details Crown Excel needs to exchange electronic invoices with you.</p>
+          {!reference && (
+            <a className={styles.heroAction} href="#einvoice-registration-form">
+              Go to registration <ArrowDown size={17} aria-hidden="true" />
+            </a>
+          )}
         </div>
+        {!reference && (
+          <div className={styles.heroVisual}>
+            <div className={styles.prep}>
+              <FileText size={21} aria-hidden="true" />
+              <strong>Before you begin</strong>
+              <p>Have your company registration certificate and tax details ready.</p>
+            </div>
+            <Image className={styles.heroArt} src={heroArt} alt="" unoptimized />
+          </div>
+        )}
       </section>
       <div className={styles.main}>
         {reference ? (
@@ -386,10 +459,11 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
                   </div>
                 </header>
                 <p className={styles.stepIntro}>{STEPS[step].intro}</p>
-                <fieldset disabled={busy} className={styles.stepFields} aria-label={STEPS[step].title}>
+                <fieldset disabled={busy} className={step === 0 ? `${styles.stepFields} ${styles.profileFields}` : styles.stepFields}
+                  aria-label={STEPS[step].title}>
                   {step === 0 && (
                     <>
-                      <div>
+                      <div className={styles.wide}>
                         <p className={styles.label}>Date &amp; time of form fill-up</p>
                         <DubaiClock initialTime={formStartedAt} />
                       </div>
@@ -429,7 +503,9 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
                         {text("registrationNumber", "Company registration number")}
                       </div>
                       {text("taxId", "Tax / VAT identification number (home country)", {
-                        hint: "Enter “Not applicable” if your country does not issue one.",
+                        hint: fields.country === "AE"
+                          ? "Enter the 10-digit UAE TIN, 15-digit TRN or “Not applicable”."
+                          : "Enter the number as issued, or “Not applicable” if you do not have one.",
                       })}
                       <CertificateUpload certificate={certificate} error={errors.certificate} onChange={changeCertificate} />
                       <h3 className={styles.sectionTitle}>Registered address</h3>
@@ -437,7 +513,9 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
                       {text("address2", "Address line 2", { autoComplete: "address-line2", placeholder: "Street or landmark", optional: true })}
                       <div className={styles.fieldGrid}>
                         {text("city", "City", { autoComplete: "address-level2" })}
-                        {text("postalCode", "PO Box / Postal code", { autoComplete: "postal-code" })}
+                        {text("postalCode", "PO Box / Postal code", {
+                          autoComplete: "postal-code", hint: "Enter “Not applicable” if neither applies.",
+                        })}
                       </div>
                     </>
                   )}
@@ -467,7 +545,7 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
                         </>
                       )}
                       {["No", "Not yet"].includes(fields.peppolApplicable) &&
-                        text("appointmentDate", "Expected ASP appointment date", { type: "date", optional: true })}
+                        text("appointmentDate", "Expected ASP appointment date", { type: "date", min: getDubaiDate(), optional: true })}
                     </>
                   )}
                   {step === 4 && (
@@ -476,8 +554,8 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
                       <div className={styles.fieldGrid}>
                         {text("fullName", "Full name", { autoComplete: "name" })}
                         {text("designation", "Designation", { autoComplete: "organization-title" })}
-                        {text("email", "Email address", { type: "email", autoComplete: "email" })}
-                        {text("mobile", "Mobile number", { type: "tel", autoComplete: "tel", placeholder: "+971 50 123 4567" })}
+                        {text("email", "Email address", { type: "email", autoComplete: "email", wide: true })}
+                        <MobileField country={fields.mobileCountry} number={values.mobile ?? ""} errors={errors} onChange={update} />
                         {text("invoiceEmail", "Accounts / e-invoice email", {
                           type: "email", placeholder: "accounts@company.ae", wide: true,
                           hint: "Invoices and notifications will go to this address. You can use the same email as above.",

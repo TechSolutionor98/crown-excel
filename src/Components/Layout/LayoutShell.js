@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSelectedLayoutSegment } from "next/navigation";
 import Navbar from "@/Components/Navbar/navbar";
 import Footer from "@/Components/Footer/footer";
 import ScrollToTopButton from "@/app/_components/ScrollToTopButton/ScrollToTopButton";
@@ -15,15 +15,17 @@ const getServerSiteOrigin = () => "";
 
 export default function LayoutShell({ children, initialInactiveRoutes = [] }) {
   const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
   const siteOrigin = useSyncExternalStore(subscribeToHostname, getSiteOrigin, getServerSiteOrigin);
-  const hasSiteChrome = !pathname?.startsWith("/admin");
+  const isAdminRoute = pathname?.startsWith("/admin");
+  const showMainNavigation = !isAdminRoute && segment !== "einvoice";
 
   return (
     <RouteStatusProvider initialInactiveRoutes={initialInactiveRoutes}>
-      {hasSiteChrome && <Navbar siteOrigin={siteOrigin} />}
+      {showMainNavigation && <Navbar siteOrigin={siteOrigin} />}
       {children}
-      {hasSiteChrome && <Footer siteOrigin={siteOrigin} />}
-      {hasSiteChrome && <ScrollToTopButton />}
+      {showMainNavigation && <Footer siteOrigin={siteOrigin} />}
+      {!isAdminRoute && <ScrollToTopButton />}
     </RouteStatusProvider>
   );
 }

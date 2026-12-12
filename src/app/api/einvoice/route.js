@@ -1,18 +1,13 @@
 import { Binary } from "mongodb";
 import { NextResponse } from "next/server";
 import {
-  cleanEinvoiceFields, EINVOICE_COLLECTION, MAX_CERTIFICATE_SIZE, registrationNames, STEPS, validateEinvoice,
+  cleanEinvoiceFields, EINVOICE_COLLECTION, getCertificateType, MAX_CERTIFICATE_SIZE, parseEinvoiceMobile,
+  registrationNames, STEPS, validateCertificateContent, validateEinvoice,
 } from "@/lib/einvoice";
 import { getDb } from "@/lib/mongodb";
 
 const MAX_REQUEST_SIZE = MAX_CERTIFICATE_SIZE + 32 * 1024;
 const FORM_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
-const FILE_TYPES = {
-  pdf: { mime: "application/pdf", signature: [0x25, 0x50, 0x44, 0x46, 0x2d] },
-  jpg: { mime: "image/jpeg", signature: [0xff, 0xd8, 0xff] },
-  jpeg: { mime: "image/jpeg", signature: [0xff, 0xd8, 0xff] },
-  png: { mime: "image/png", signature: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
-};
 
 class RequestTooLarge extends Error {}
 
@@ -63,7 +58,8 @@ export async function POST(request) {
   const formId = values.formId;
   const formStartedAt = new Date(typeof values.formStartedAt === "string" ? values.formStartedAt : "");
   const receivedAt = new Date();
-  if (typeof formId !== "string" || !FORM_ID.test(formId) || Number.isNaN(formStartedAt.valueOf()) || formStartedAt > receivedAt) {
+  if (typeof formId !== "string" || !FORM_ID.test(formId) || Number.isNaN(formStartedAt.valueOf()) ||
+    formStartedAt.toISOString() !== values.formStartedAt || formStartedAt > receivedAt) {
     return NextResponse.json({ message: "The form could not be verified. Please reload and try again." }, { status: 400 });
   }
 
@@ -77,25 +73,27 @@ export async function POST(request) {
     }
   }
 
-  const bytes = Buffer.from(await certificate.arrayBuffer());
-  const name = certificate.name.replace(/[\u0000-\u001f\u007f/\\]/g, "_").slice(-255);
-  const type = FILE_TYPES[name.split(".").pop().toLowerCase()];
-  if (!type || !type.signature.every((byte, index) => bytes[index] === byte)) {
+  const certificateError = await validateCertificateContent(certificate);
+  if (certificateError) {
     return NextResponse.json({
       message: "The certificate could not be accepted.",
       step: 1,
-      errors: { certificate: "Upload a valid PDF, JPG or PNG file that matches its extension." },
+      errors: { certificate: certificateError },
     }, { status: 400 });
   }
 
   try {
+    const mobile = parseEinvoiceMobile(fields.mobile, fields.mobileCountry).number;
+    const bytes = Buffer.from(await certificate.arrayBuffer());
+    const name = certificate.name.replace(/[\u0000-\u001f\u007f/\\]/g, "_").slice(-255);
+    const { mime } = getCertificateType(name);
     const db = await getDb();
     const collection = db.collection(EINVOICE_COLLECTION);
     const id = formId.toLowerCase();
     try {
       await collection.updateOne({ _id: id }, { $setOnInsert: {
-        ...fields, ...registrationNames(fields), formStartedAt, createdAt: receivedAt,
-        certificate: { name, type: type.mime, size: bytes.length, data: new Binary(bytes) },
+        ...fields, mobile, ...registrationNames(fields), formStartedAt, createdAt: receivedAt,
+        certificate: { name, type: mime, size: bytes.length, data: new Binary(bytes) },
       } }, { upsert: true });
     } catch (error) {
       if (error.code !== 11000) throw error;

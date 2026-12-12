@@ -1,3 +1,6 @@
+import { Metadata, PhoneNumber } from "libphonenumber-js/core";
+import { AsYouType, getCountries, getCountryCallingCode, parseDigits, parsePhoneNumberFromString } from "libphonenumber-js/max";
+import phoneMetadata from "libphonenumber-js/metadata.max";
 import { ASP_PROVIDERS } from "../data/einvoiceProviders.js";
 
 export const EINVOICE_HOME = "https://einvoice.crownexcel.ae";
@@ -6,9 +9,16 @@ export const MAX_CERTIFICATE_SIZE = 5 * 1024 * 1024;
 export const CERTIFICATE_ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 export const CONSENT_TEXT = "I consent to Crown Excel collecting, storing and using the information provided to set up e-invoicing, manage our business account and meet applicable record-keeping obligations.";
 
-export const RELATIONSHIPS = ["Vendor", "Customer", "Vendor and customer"];
+export const RELATIONSHIPS = ["Vendor", "Customer", "Both"];
 export const YES_NO = ["Yes", "No"];
 export const PEPPOL_OPTIONS = [...YES_NO, "Not yet"];
+
+const CERTIFICATE_TYPES = {
+  pdf: { mime: "application/pdf", signature: [0x25, 0x50, 0x44, 0x46, 0x2d] },
+  jpg: { mime: "image/jpeg", signature: [0xff, 0xd8, 0xff] },
+  jpeg: { mime: "image/jpeg", signature: [0xff, 0xd8, 0xff] },
+  png: { mime: "image/png", signature: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a] },
+};
 
 const isoCodes = (
   "AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ " +
@@ -22,7 +32,16 @@ const isoCodes = (
 const regionNames = new Intl.DisplayNames("en", { type: "region" });
 export const COUNTRIES = isoCodes.map(value => ({ value, label: regionNames.of(value) }))
   .sort((a, b) => a.label.localeCompare(b.label, "en"));
+const numberingMetadata = new Metadata(phoneMetadata);
+export const MOBILE_COUNTRIES = getCountries().map(value => {
+  numberingMetadata.selectNumberingPlan(value);
+  const mobile = numberingMetadata.type("MOBILE");
+  // Identical mobile and fixed-line patterns share one metadata entry.
+  const lengths = mobile?.pattern() ? mobile.possibleLengths() : numberingMetadata.type("FIXED_LINE").possibleLengths();
+  return { value, label: regionNames.of(value), callingCode: "+" + getCountryCallingCode(value), lengths };
+}).sort((a, b) => a.label.localeCompare(b.label, "en"));
 const countryNames = new Map(COUNTRIES.map(({ value, label }) => [value, label]));
+const mobileCountries = new Map(MOBILE_COUNTRIES.map(country => [country.value, country]));
 const providerNames = new Map(ASP_PROVIDERS.map(({ value, label }) => [value, label]));
 
 export const STEPS = [
@@ -47,11 +66,33 @@ export const TEXT_LIMITS = {
   email: 254, mobile: 40, invoiceEmail: 254,
 };
 
-const optionFields = ["relationship", "uaeRegistered", "country", "corporateTax", "vat", "peppolApplicable", "aspNumber", "appointmentDate"];
+const optionFields = ["relationship", "uaeRegistered", "country", "corporateTax", "vat", "peppolApplicable", "aspNumber", "appointmentDate", "mobileCountry"];
+const identifier = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ./_()-]*$/u;
+const postalIdentifier = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .-]*$/u;
+const personName = /^[\p{L}\p{M}\p{Zs}\p{Pd}.'’ʻ·・\u200c\u200d]+$/u;
+const unsafeFieldCharacters = /[\p{Cc}\p{Zl}\p{Zp}<>\u202a-\u202e\u2066-\u2069]/u;
+const emailLocalPart = /^[a-z\d!#$%&'*+/=?^_\x60{|}~-]+(?:\.[a-z\d!#$%&'*+/=?^_\x60{|}~-]+)*$/i;
+const emailDomain = /^(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+(?:[a-z]{2,63}|xn--[a-z\d](?:[a-z\d-]{0,57}[a-z\d])?)$/i;
+
+function relationshipLabel(relationship) {
+  return relationship === "Vendor and customer" ? "Both" : relationship;
+}
+
+function isEmailAddress(value) {
+  const [local, domain, extra] = value.split("@");
+  return extra === undefined && Boolean(domain) && local.length <= 64 && emailLocalPart.test(local) && emailDomain.test(domain);
+}
+
 export function cleanEinvoiceFields(values) {
   const fields = Object.fromEntries([...Object.keys(TEXT_LIMITS), ...optionFields].map(key =>
     [key, typeof values[key] === "string" ? values[key].trim() : ""]
   ));
+  fields.relationship = relationshipLabel(fields.relationship);
+  if (/^not applicable$/i.test(fields.taxId)) fields.taxId = "Not applicable";
+  if (/^not applicable$/i.test(fields.postalCode)) fields.postalCode = "Not applicable";
+  if (fields.country === "AE" && /^[0-9٠-٩۰-۹ ]{1,100}$/.test(fields.taxId)) {
+    fields.taxId = parseDigits(fields.taxId);
+  }
   fields.consent = values.consent === true;
   if (fields.peppolApplicable === "Yes") {
     fields.appointmentDate = "";
@@ -61,18 +102,84 @@ export function cleanEinvoiceFields(values) {
   return fields;
 }
 
+const phoneCharacters = /^\+?[\p{Nd}\p{Zs}().-]+$/u;
+
+export function parseEinvoiceMobile(value, country) {
+  if (!mobileCountries.has(country) || !phoneCharacters.test(value)) return null;
+  const parsed = parsePhoneNumberFromString(value, { defaultCountry: country, extract: false });
+  if (!parsed || parsed.countryCallingCode !== getCountryCallingCode(country)) return null;
+  // A shared calling code can parse to a different territory. Validate with the selected territory's rules.
+  const number = new PhoneNumber(country, parsed.nationalNumber, phoneMetadata);
+  if (!number.isValid()) return null;
+  return ["MOBILE", "FIXED_LINE_OR_MOBILE"].includes(number.getType()) ? number : null;
+}
+
+export function getMobileInputDigits(value, country) {
+  if (!value) return "";
+  if (!phoneCharacters.test(value)) return null;
+  if (value.startsWith("+")) return parseEinvoiceMobile(value, country)?.nationalNumber ?? null;
+
+  const formatter = new AsYouType(country);
+  formatter.input(value);
+  return formatter.getNationalNumber();
+}
+
+const digitList = new Intl.ListFormat("en", { type: "disjunction" });
+export function mobileLengthHint({ lengths, callingCode }) {
+  return "Enter " + digitList.format(lengths.map(String)) + " digits after " + callingCode + ".";
+}
+
+export function getMobileError(value, country) {
+  if (!value) return "Enter your mobile number.";
+  const plan = mobileCountries.get(country);
+  if (value.length <= TEXT_LIMITS.mobile && parseEinvoiceMobile(value, country)) return "";
+  const digits = getMobileInputDigits(value, country);
+  if (digits !== null && !plan.lengths.includes(digits.length)) return mobileLengthHint(plan);
+  return "Enter a valid mobile number for " + plan.label + ".";
+}
+
+export function getCertificateType(name) {
+  const extension = /\.([a-z]+)$/i.exec(name)?.[1].toLowerCase();
+  return Object.hasOwn(CERTIFICATE_TYPES, extension) ? CERTIFICATE_TYPES[extension] : null;
+}
+
 export function validateCertificate(file) {
   if (!file?.size) return "Upload your company registration certificate.";
   if (file.size > MAX_CERTIFICATE_SIZE) return "Choose a file that is 5 MB or smaller.";
-  if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) return "Choose a PDF, JPG or PNG file.";
+  if (!getCertificateType(file.name)) return "Choose a PDF, JPG or PNG file.";
   return "";
+}
+
+export async function validateCertificateContent(file) {
+  const error = validateCertificate(file);
+  if (error) return error;
+  const { signature } = getCertificateType(file.name);
+  try {
+    const prefix = new Uint8Array(await file.slice(0, signature.length).arrayBuffer());
+    if (file.size > signature.length && signature.every((byte, index) => prefix[index] === byte)) return "";
+  } catch {
+    return "The certificate could not be read. Choose the file again.";
+  }
+  return "Upload a valid PDF, JPG or PNG file that matches its extension.";
+}
+
+const dubaiDate = new Intl.DateTimeFormat("en", { timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit" });
+export function getDubaiDate() {
+  const parts = Object.fromEntries(dubaiDate.formatToParts().map(({ type, value }) => [type, value]));
+  return [parts.year, parts.month, parts.day].join("-");
 }
 
 export function validateEinvoice(fields, certificate, step) {
   const errors = {};
-  const required = (key, label) => {
-    if (!fields[key]) errors[key] = `Enter ${label}.`;
-    else if (fields[key].length > TEXT_LIMITS[key]) errors[key] = `Use ${TEXT_LIMITS[key]} characters or fewer.`;
+  const text = (key, label, isValid, invalidMessage, optional = false) => {
+    const value = fields[key];
+    if (!value) {
+      if (!optional) errors[key] = "Enter " + label + ".";
+    } else if (value.length > TEXT_LIMITS[key]) {
+      errors[key] = "Use " + TEXT_LIMITS[key] + " characters or fewer.";
+    } else if (unsafeFieldCharacters.test(value) || !isValid(value)) {
+      errors[key] = invalidMessage;
+    }
   };
   const choice = (key, options, message) => {
     if (!options.includes(fields[key])) errors[key] = message;
@@ -84,16 +191,29 @@ export function validateEinvoice(fields, certificate, step) {
     if (!fields.consent) errors.consent = "Confirm your consent to continue.";
   }
   if (step === 1) {
-    required("entityName", "the registered entity name");
+    text("entityName", "the registered entity name", value => /[\p{L}\p{N}]/u.test(value), "Enter the company name as it appears on your certificate.");
     if (!countryNames.has(fields.country)) errors.country = "Select a country of registration.";
-    required("registrationNumber", "your company registration number");
-    required("taxId", "your Tax / VAT ID or ‘Not applicable’");
+    text("registrationNumber", "your company registration number",
+      value => identifier.test(value) && /\p{N}/u.test(value), "Enter the registration number shown on your certificate.");
+    text("taxId", "your Tax / VAT ID or ‘Not applicable’", value => {
+      if (value === "Not applicable") return true;
+      if (fields.country === "AE") return /^(?:\d{10}|\d{15})$/.test(value);
+      return identifier.test(value) && /\p{N}/u.test(value);
+    }, fields.country === "AE" ? "Enter a 10-digit UAE TIN, a 15-digit TRN or ‘Not applicable’."
+      : "Enter your Tax / VAT ID as issued or use ‘Not applicable’.");
     const certificateError = validateCertificate(certificate);
     if (certificateError) errors.certificate = certificateError;
-    required("address1", "the first line of the registered address");
-    if (fields.address2.length > TEXT_LIMITS.address2) errors.address2 = "Use 200 characters or fewer.";
-    required("city", "the city");
-    required("postalCode", "the PO box or postal code");
+    text("address1", "the first line of the registered address",
+      value => /[\p{L}\p{N}]/u.test(value), "Enter a street, building or unit for the registered address.");
+    text("address2", "the second line of the registered address",
+      value => /[\p{L}\p{N}]/u.test(value), "Enter a street or landmark, or leave this field blank.", true);
+    text("city", "the city", value => /\p{L}/u.test(value), "Enter a city name.");
+    text("postalCode", "the PO Box or postal code", value => {
+      if (value === "Not applicable") return true;
+      if (fields.country === "AE") return /^(?:P\.?O\.? Box )?\p{Nd}+$/iu.test(value);
+      return postalIdentifier.test(value) && /\p{Nd}/u.test(value);
+    }, fields.country === "AE" ? "Enter your PO Box number or ‘Not applicable’."
+      : "Enter your PO Box or postal code, or use ‘Not applicable’ if neither applies.");
   }
   if (step === 2) {
     choice("corporateTax", YES_NO, "Select Yes or No.");
@@ -102,11 +222,9 @@ export function validateEinvoice(fields, certificate, step) {
   if (step === 3) {
     choice("peppolApplicable", PEPPOL_OPTIONS, "Select Yes, No or Not yet.");
     if (fields.peppolApplicable === "Yes") {
-      required("peppolId", "your Peppol ID");
-      if (fields.peppolId && (!/^\d{4}:[a-z0-9][a-z0-9._@+/-]*$/i.test(fields.peppolId) ||
-        (fields.peppolId.startsWith("0235:") && !/^0235:\d{10}$/.test(fields.peppolId)))) {
-        errors.peppolId = "Use scheme:identifier. For UAE scheme 0235, enter 10 digits after the colon.";
-      }
+      text("peppolId", "your Peppol ID", value => /^\d{4}:[a-z0-9][a-z0-9._@+/-]*$/i.test(value) &&
+        (!value.startsWith("0235:") || /^0235:\d{10}$/.test(value)),
+        "Use scheme:identifier. For UAE scheme 0235, enter 10 digits after the colon.");
       if (!providerNames.has(fields.aspNumber)) errors.aspNumber = "Select an accredited provider from the list.";
     }
     if (fields.appointmentDate) {
@@ -114,23 +232,22 @@ export function validateEinvoice(fields, certificate, step) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.appointmentDate) || Number.isNaN(date.valueOf()) ||
         date.toISOString().slice(0, 10) !== fields.appointmentDate) {
         errors.appointmentDate = "Enter a valid appointment date.";
+      } else if (fields.appointmentDate < getDubaiDate()) {
+        errors.appointmentDate = "Choose today or a future appointment date.";
       }
     }
   }
   if (step === 4) {
-    required("fullName", "your full name");
-    required("designation", "your designation");
-    required("email", "your email address");
-    required("mobile", "your mobile number");
-    required("invoiceEmail", "the accounts / e-invoice email address");
-    for (const key of ["email", "invoiceEmail"]) {
-      if (fields[key] && !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(fields[key])) {
-        errors[key] = "Enter a valid email address.";
-      }
-    }
-    const digits = fields.mobile.replace(/\D/g, "");
-    if (fields.mobile && (!/^\+?[\d ().-]+$/.test(fields.mobile) || digits.length < 7 || digits.length > 15)) {
-      errors.mobile = "Enter a phone number with 7 to 15 digits, including the country code if applicable.";
+    text("fullName", "your full name", value => personName.test(value) && /\p{L}/u.test(value),
+      "Use letters and normal name punctuation, such as a hyphen or apostrophe.");
+    text("designation", "your designation", value => /\p{L}/u.test(value), "Enter your job title or role.");
+    text("email", "your email address", isEmailAddress, "Enter a valid email address, such as name@company.com.");
+    text("invoiceEmail", "the accounts / e-invoice email address", isEmailAddress, "Enter a valid accounts email address.");
+    if (!mobileCountries.has(fields.mobileCountry)) {
+      errors.mobileCountry = "Select the country that issued your mobile number.";
+    } else {
+      const mobileError = getMobileError(fields.mobile, fields.mobileCountry);
+      if (mobileError) errors.mobile = mobileError;
     }
   }
   return errors;
@@ -151,12 +268,16 @@ export function getReviewRows(fields, step) {
   });
   const display = {
     ...fields,
+    relationship: relationshipLabel(fields.relationship),
     formStartedAt: formatDubaiTime(fields.formStartedAt),
     consent: fields.consent ? "Accepted" : "Pending",
     country: fields.countryName || countryNames.get(fields.country),
     certificate: fields.certificate?.name,
     aspNumber: fields.aspName || providerNames.get(fields.aspNumber),
     accreditationNumber: fields.aspNumber,
+    mobile: step === 4
+      ? parseEinvoiceMobile(fields.mobile, fields.mobileCountry)?.formatInternational() || fields.mobile
+      : fields.mobile,
   };
   return group.map(([key, label]) => ({ key, label, value: display[key] || "—" }));
 }
