@@ -45,6 +45,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/client-document-submission',
+        destination: '/submit-documents',
+        permanent: true,
+      },
+      {
         source: '/laptop-wholesale-supplier-in-dubai-or-uae',
         destination: '/it-hardware-wholesale-supplier-in-dubai-or-uae',
         permanent: true,

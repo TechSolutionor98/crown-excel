@@ -51,11 +51,11 @@
 }
 
 .heroCopy h1 {
-  max-width: 14ch;
+  max-width: 19ch;
   color: var(--green);
-  font-size: clamp(2.5rem, 5.5vw, 4.55rem);
+  font-size: clamp(2rem, 4.25vw, 3.6rem);
   font-weight: 745;
-  line-height: .99;
+  line-height: 1.07;
   letter-spacing: -.06em;
   text-wrap: balance;
 }
@@ -102,21 +102,29 @@
 .prep {
   position: relative;
   z-index: 1;
-  width: 52%;
-  padding: 24px 0 24px clamp(18px, 3vw, 34px);
+  width: 100%;
+  padding: clamp(18px, 2vw, 28px);
 }
 
-.prep svg { margin-bottom: 14px; color: #b6ddc3; }
-.prep strong { display: block; font-size: clamp(1rem, 1.7vw, 1.28rem); line-height: 1.2; }
-.prep p { max-width: 23ch; margin-top: 6px; color: #d4e8db; font-size: .89rem; }
+.prep h2 { font-size: clamp(1.06rem, 1.7vw, 1.28rem); font-weight: 700; line-height: 1.25; }
+.prep p { margin-top: 8px; color: #d4e8db; font-size: .88rem; }
+.prep ol { list-style: decimal; padding-left: 1.4em; margin-block: 12px; font-size: .9rem; line-height: 1.65; }
+.prep li::marker { color: #a4e5bf; font-weight: 650; }
+.prep p:last-child { border-top: 1px solid #ffffff36; padding-top: 10px; }
 
 .heroArt {
   position: absolute;
-  right: -8%;
+  right: -4%;
   top: 50%;
-  width: min(71%, 378px);
+  width: 32%;
   height: auto;
   transform: translateY(-48%) rotate(-7deg);
+  display: none;
+}
+
+@media (min-width: 1180px) {
+  .heroArt { display: block; }
+  .prep ol { padding-right: 23%; }
 }
 
 .main { padding-bottom: clamp(32px, 5vw, 64px); }
@@ -304,11 +312,8 @@
   .brandLogo { width: 126px; }
   .portal { min-height: calc(100svh - 61px); }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 27px; }
-  .heroCopy h1 { max-width: 16ch; text-wrap: initial; }
+  .heroCopy h1 { font-size: clamp(1.85rem, 8vw, 2.6rem); }
   .heroVisual { min-height: 150px; border-radius: 14px; }
-  .heroArt { right: -5%; width: min(68%, 270px); }
-  .prep { padding-block: 16px; }
-  .prep svg { margin-bottom: 8px; }
 }
 
 @media (max-width: 560px) {

@@ -6,7 +6,10 @@ import { ASP_PROVIDERS } from "../data/einvoiceProviders.js";
 export const EINVOICE_COLLECTION = "einvoice_submissions";
 export const MAX_CERTIFICATE_SIZE = 5 * 1024 * 1024;
 export const CERTIFICATE_ACCEPT = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-export const CONSENT_TEXT = "I consent to Crown Excel collecting, storing and using the information provided to set up e-invoicing, manage our business account and meet applicable record-keeping obligations.";
+export const EINVOICE_TITLE = "UAE E-Invoicing – Partner Registration";
+export const EINVOICE_DESCRIPTION = "Register your company details to help Crown Excel prepare for UAE e-invoicing and ensure smooth electronic invoice exchange.";
+export const REGISTRATION_CONFIRMATION = "Thank you for completing your registration. Your company details have been successfully submitted to Crown Excel. Our team will review the information and contact your accounts department if any clarification is required.";
+export const CONSENT_TEXT = "I consent to Crown Excel collecting, storing and using the information provided to set up e-invoicing, manage our business account, and meet applicable legal and record-keeping requirements.";
 
 export const RELATIONSHIPS = ["Vendor", "Customer", "Both"];
 export const YES_NO = ["Yes", "No"];
@@ -48,7 +51,7 @@ export const STEPS = [
   { title: "Entity & licence", description: "Registration and address", intro: "Enter your company details as they appear on your registration certificate." },
   { title: "Tax registration", description: "UAE Corporate Tax and VAT", intro: "Confirm your company’s UAE tax registration status." },
   { title: "Peppol & TIN details", description: "Electronic invoicing setup", intro: "Tell us how your company is set up to exchange electronic invoices." },
-  { title: "Review & submit", description: "Contact details and review", intro: "Add your contact details and check your answers before submitting." },
+  { title: "Review & submit", description: "Contact details and review", intro: "All contact details are required, including your accounts department email address." },
 ];
 
 export const FIELD_GROUPS = [
@@ -56,7 +59,7 @@ export const FIELD_GROUPS = [
   [["entityName", "Registered entity name"], ["country", "Country of registration"], ["registrationNumber", "Company registration number"], ["taxId", "Tax / VAT identification number"], ["certificate", "Company registration certificate"], ["address1", "Address line 1"], ["address2", "Address line 2"], ["city", "City"], ["postalCode", "PO Box / Postal code"]],
   [["corporateTax", "Registered for UAE Corporate Tax"], ["vat", "Registered for UAE VAT"]],
   [["peppolApplicable", "Peppol applicable"], ["peppolId", "Peppol ID / electronic address"], ["aspNumber", "Accredited Service Provider (ASP)"], ["accreditationNumber", "ASP accreditation number"], ["appointmentDate", "Expected ASP appointment date"]],
-  [["fullName", "Full name"], ["designation", "Designation"], ["email", "Email address"], ["mobile", "Mobile number"], ["invoiceEmail", "Accounts / e-invoice email"]],
+  [["fullName", "Full name"], ["designation", "Designation"], ["email", "Email address"], ["mobile", "Mobile number"], ["invoiceEmail", "Accounts Department email address"]],
 ];
 
 export const TEXT_LIMITS = {
@@ -77,7 +80,7 @@ function relationshipLabel(relationship) {
   return relationship === "Vendor and customer" ? "Both" : relationship;
 }
 
-function isEmailAddress(value) {
+export function isEmailAddress(value) {
   const [local, domain, extra] = value.split("@");
   return extra === undefined && Boolean(domain) && local.length <= 64 && emailLocalPart.test(local) && emailDomain.test(domain);
 }
@@ -241,7 +244,7 @@ export function validateEinvoice(fields, certificate, step) {
       "Use letters and normal name punctuation, such as a hyphen or apostrophe.");
     text("designation", "your designation", value => /\p{L}/u.test(value), "Enter your job title or role.");
     text("email", "your email address", isEmailAddress, "Enter a valid email address, such as name@company.com.");
-    text("invoiceEmail", "the accounts / e-invoice email address", isEmailAddress, "Enter a valid accounts email address.");
+    text("invoiceEmail", "your accounts department email address", isEmailAddress, "Enter a valid accounts department email address.");
     if (!mobileCountries.has(fields.mobileCountry)) {
       errors.mobileCountry = "Select the country that issued your mobile number.";
     } else {

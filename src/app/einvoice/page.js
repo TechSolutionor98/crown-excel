@@ -2,16 +2,17 @@ import { randomUUID } from "node:crypto";
 import Image from "next/image";
 import { connection } from "next/server";
 import crownExcelLogo from "@/Components/Images/Mobile-logo.png";
+import { EINVOICE_TITLE, EINVOICE_DESCRIPTION } from "@/lib/einvoice";
 import EinvoiceForm from "./EinvoiceForm";
 import styles from "./einvoice.module.css";
 
 const einvoiceUrl = "https://www.crownexcel.ae/einvoice";
 
 export const metadata = {
-  title: "E-invoice partner registration",
-  description: "Register your company and provide your invoicing details to Crown Excel.",
+  title: EINVOICE_TITLE,
+  description: EINVOICE_DESCRIPTION,
   alternates: { canonical: einvoiceUrl },
-  openGraph: { title: "E-invoice partner registration | Crown Excel", url: einvoiceUrl },
+  openGraph: { title: EINVOICE_TITLE + " | Crown Excel", description: EINVOICE_DESCRIPTION, url: einvoiceUrl },
 };
 
 export default async function EinvoicePage() {

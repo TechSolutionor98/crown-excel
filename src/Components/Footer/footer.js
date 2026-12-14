@@ -19,7 +19,7 @@ const retailShopAddress = 'Shop No. 2 - Building 716 Khalid Bin Al Waleed Rd - o
 const companyLinks = [
   { label: 'Careers', href: '/company/career' },
   { label: 'Contact Us', href: '/contact-us' },
-  { label: 'E-invoice Registration', href: '/einvoice' },
+  { label: <span>UAE E-Invoicing –<br />Partner Registration</span>, href: '/einvoice' },
   { label: 'About Us', href: '/company/about-us' },
   { label: 'Our History', href: '/company/company-history' },
   { label: 'Our Management', href: '/our-management' },
@@ -37,7 +37,7 @@ function CompanyLinks({ links }) {
           return (
             <li key={href}>
               <LinkComponent href={href} className="text-gray-300 hover:text-[#4ade80] transition-colors md:duration-300 text-sm md:text-base flex items-center group">
-                <span className="w-1.5 h-1.5 md:w-2 md:h-2 bg-[#4ade80] rounded-full mr-2 md:mr-3 group-hover:scale-125 transition-transform"></span>
+                <span className="shrink-0 w-1.5 h-1.5 md:w-2 md:h-2 bg-[#4ade80] rounded-full mr-2 md:mr-3 group-hover:scale-125 transition-transform"></span>
                 {label}
               </LinkComponent>
             </li>

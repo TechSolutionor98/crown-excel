@@ -10,7 +10,7 @@ import { ASP_PROVIDERS, ASP_REGISTER_URL } from "@/data/einvoiceProviders";
 import {
   CERTIFICATE_ACCEPT, cleanEinvoiceFields, CONSENT_TEXT, COUNTRIES, formatDubaiTime, getDubaiDate, getMobileError,
   getMobileInputDigits, getReviewRows, mobileLengthHint, MOBILE_COUNTRIES, parseEinvoiceMobile, PEPPOL_OPTIONS,
-  RELATIONSHIPS, STEPS, TEXT_LIMITS,
+  EINVOICE_DESCRIPTION, EINVOICE_TITLE, REGISTRATION_CONFIRMATION, RELATIONSHIPS, STEPS, TEXT_LIMITS,
   validateCertificateContent, validateEinvoice, YES_NO,
 } from "@/lib/einvoice";
 import heroArt from "../../../public/images/einvoice-hero.webp";
@@ -226,7 +226,7 @@ function CertificateUpload({ certificate, error, onChange }) {
   const input = useRef(null);
   const [dragging, setDragging] = useState(false);
   return (
-    <Field name="certificate" label="Company registration certificate" error={error}>
+    <Field name="certificate" label="Trade Licence or company registration document" error={error}>
       <div className={styles.upload} data-dragging={dragging} data-invalid={!!error}
         onDragOver={event => { event.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -237,7 +237,7 @@ function CertificateUpload({ certificate, error, onChange }) {
         }}>
         <label className={styles.uploadTarget}>
           <input ref={input} id="certificate" name="certificate" type="file" accept={CERTIFICATE_ACCEPT}
-            aria-label="Company registration certificate" aria-required="true" aria-invalid={!!error}
+            aria-label="Trade Licence or company registration document" aria-required="true" aria-invalid={!!error}
             aria-describedby={describedBy("certificate", true, error)}
             onChange={event => { if (event.target.files[0]) onChange(event.target.files[0]); event.target.value = ""; }} />
           <span className={styles.uploadIcon}><Upload size={18} aria-hidden="true" /></span>
@@ -418,9 +418,9 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
     <main className={styles.portal}>
       <section className={styles.hero} aria-labelledby="einvoice-title">
         <div className={styles.heroCopy}>
-          <p className={styles.heroKicker}>Crown Excel partner portal</p>
-          <h1 id="einvoice-title">E-invoice registration</h1>
-          <p className={styles.heroDescription}>Register your company and share the details Crown Excel needs to exchange electronic invoices with you.</p>
+          <p className={styles.heroKicker}>Crown Excel E-Invoicing Partner Portal</p>
+          <h1 id="einvoice-title">{EINVOICE_TITLE}</h1>
+          {!reference && <p className={styles.heroDescription}>{EINVOICE_DESCRIPTION}</p>}
           {!reference && (
             <a className={styles.heroAction} href="#einvoice-registration-form">
               Go to registration <ArrowDown size={17} aria-hidden="true" />
@@ -430,9 +430,17 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
         {!reference && (
           <div className={styles.heroVisual}>
             <div className={styles.prep}>
-              <FileText size={21} aria-hidden="true" />
-              <strong>Before you begin</strong>
-              <p>Have your company registration certificate and tax details ready.</p>
+              <h2>Documents and information required</h2>
+              <p>Please keep the following documents and details ready:</p>
+              <ol>
+                <li>Valid Trade Licence</li>
+                <li>Company contact details</li>
+                <li>Corporate Tax Registration details (TIN)</li>
+                <li>VAT Registration details (TRN), if applicable</li>
+                <li>Peppol ID, if already available</li>
+                <li>Accounts Department email address</li>
+              </ol>
+              <p>Use Valid Trade Licence (or applicable company registration document).</p>
             </div>
             <Image className={styles.heroArt} src={heroArt} alt="" unoptimized />
           </div>
@@ -443,7 +451,7 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
           <section className={styles.success}>
             <CircleCheck size={42} aria-hidden="true" />
             <h2 ref={heading} tabIndex={-1}>Registration submitted</h2>
-            <p>Crown Excel has received your company and invoicing details.</p>
+            <p>{REGISTRATION_CONFIRMATION}</p>
             <p className={styles.reference}>Submission reference <strong>{reference}</strong></p>
           </section>
         ) : (
@@ -556,7 +564,7 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
                         {text("designation", "Designation", { autoComplete: "organization-title" })}
                         {text("email", "Email address", { type: "email", autoComplete: "email", wide: true })}
                         <MobileField country={fields.mobileCountry} number={values.mobile ?? ""} errors={errors} onChange={update} />
-                        {text("invoiceEmail", "Accounts / e-invoice email", {
+                        {text("invoiceEmail", "Accounts Department email address", {
                           type: "email", placeholder: "accounts@company.ae", wide: true,
                           hint: "Invoices and notifications will go to this address. You can use the same email as above.",
                         })}

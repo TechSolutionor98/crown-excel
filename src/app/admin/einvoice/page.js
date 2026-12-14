@@ -6,7 +6,8 @@ import {
   registrationCsvRow, registrationFilter, registrationPageHref,
 } from "@/lib/einvoiceRegistrations";
 import { hasEinvoiceAdminAccess } from "@/lib/adminSession";
-import { ArrowUpRight, Download, FileText, Inbox } from "lucide-react";
+import { Inbox } from "lucide-react";
+import SubmissionAttachment from "../components/SubmissionAttachment";
 import RegistrationToolbar from "./RegistrationToolbar";
 import ViewRegistration from "./ViewRegistration";
 import styles from "./registrations.module.css";
@@ -41,21 +42,7 @@ function SubmissionDetails({ submission, submittedAt }) {
       <section className={styles.attachments}>
         <h3>Attachments</h3>
         {file ? (
-          <div className={styles.attachment}>
-            <span className={styles.fileIcon}><FileText size={20} aria-hidden="true" /></span>
-            <div className={styles.fileInfo}>
-              <p>Company registration certificate</p>
-              <span>{file.name}</span>
-            </div>
-            <div className={styles.fileActions}>
-              <a className={styles.secondaryButton} href={attachmentUrl + "?view=inline"} target="_blank" rel="noopener noreferrer">
-                Open in new tab <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
-              <a className={styles.secondaryButton} href={attachmentUrl} download>
-                <Download size={15} aria-hidden="true" /> Download file
-              </a>
-            </div>
-          </div>
+          <SubmissionAttachment label="Company registration certificate" file={file} href={attachmentUrl} />
         ) : <p className={styles.emptyAttachment}>No files attached.</p>}
       </section>
       {sections.map(({ title, fields }) => (

@@ -5,6 +5,7 @@ import {
   registrationNames, STEPS, validateCertificateContent, validateEinvoice,
 } from "@/lib/einvoice";
 import { getDb } from "@/lib/mongodb";
+import { sendRegistrationConfirmations } from "@/lib/einvoiceMail";
 
 const MAX_REQUEST_SIZE = MAX_CERTIFICATE_SIZE + 32 * 1024;
 const FORM_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -90,13 +91,31 @@ export async function POST(request) {
     const db = await getDb();
     const collection = db.collection(EINVOICE_COLLECTION);
     const id = formId.toLowerCase();
+    let inserted = false;
     try {
-      await collection.updateOne({ _id: id }, { $setOnInsert: {
+      const result = await collection.updateOne({ _id: id }, { $setOnInsert: {
         ...fields, mobile, ...registrationNames(fields), formStartedAt, createdAt: receivedAt,
+        confirmationStatus: "pending",
         certificate: { name, type: mime, size: bytes.length, data: new Binary(bytes) },
       } }, { upsert: true });
+      inserted = result.upsertedCount === 1;
     } catch (error) {
       if (error.code !== 11000) throw error;
+    }
+    // Only the request that created the registration can trigger mail.
+    if (inserted) {
+      let confirmationStatus;
+      try {
+        confirmationStatus = await sendRegistrationConfirmations(fields, id);
+      } catch (error) {
+        confirmationStatus = "failed";
+        console.error("Could not send e-invoicing confirmations", id, error.name);
+      }
+      try {
+        await collection.updateOne({ _id: id }, { $set: { confirmationStatus } });
+      } catch (error) {
+        console.error("Could not record e-invoicing confirmation status", id, error.name);
+      }
     }
     return NextResponse.json({ reference: id }, { status: 201 });
   } catch (error) {
