@@ -20,6 +20,7 @@ const companyLinks = [
   { label: 'Careers', href: '/company/career' },
   { label: 'Contact Us', href: '/contact-us' },
   { label: <span>UAE E-Invoicing –<br />Partner Registration</span>, href: '/einvoice' },
+  { label: <span>Credit Application</span>, href: '/credit-application' },
   { label: 'About Us', href: '/company/about-us' },
   { label: 'Our History', href: '/company/company-history' },
   { label: 'Our Management', href: '/our-management' },
