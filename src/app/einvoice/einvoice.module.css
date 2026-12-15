@@ -22,21 +22,6 @@
   outline-offset: 3px;
 }
 
-.brandHeader {
-  background: #fff;
-  border-bottom: 1px solid #d6e2dc;
-}
-
-.brandNav {
-  display: flex;
-  align-items: center;
-  min-height: 68px;
-}
-
-.brandLink { display: inline-flex; border-radius: 4px; }
-.brandLink:focus-visible { outline: 2px solid #0b5643; outline-offset: 3px; }
-.brandLogo { width: 144px; height: auto; }
-
 .brandNav, .hero, .main {
   width: min(1120px, calc(100% - 64px));
   margin-inline: auto;
@@ -308,8 +293,6 @@
 
 @media (max-width: 720px) {
   .brandNav, .hero, .main { width: calc(100% - 32px); }
-  .brandNav { min-height: 60px; }
-  .brandLogo { width: 126px; }
   .portal { min-height: calc(100svh - 61px); }
   .hero { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 27px; }
   .heroCopy h1 { font-size: clamp(1.85rem, 8vw, 2.6rem); }

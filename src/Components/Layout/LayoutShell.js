@@ -11,7 +11,8 @@ export default function LayoutShell({ children, initialInactiveRoutes = [] }) {
   const pathname = usePathname();
   const segment = useSelectedLayoutSegment();
   const isAdminRoute = pathname?.startsWith("/admin");
-  const showMainNavigation = !isAdminRoute && segment !== "einvoice";
+  const isPortal = segment === "einvoice" || segment === "credit-application";
+  const showMainNavigation = !isAdminRoute && !isPortal;
 
   return (
     <RouteStatusProvider initialInactiveRoutes={initialInactiveRoutes}>

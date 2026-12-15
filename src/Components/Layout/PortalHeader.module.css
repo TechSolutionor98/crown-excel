@@ -1,0 +1,19 @@
+.brandHeader {
+  background: #fff;
+  border-bottom: 1px solid #d6e2dc;
+}
+
+.brandNav {
+  display: flex;
+  align-items: center;
+  min-height: 68px;
+}
+
+.brandLink { display: inline-flex; border-radius: 4px; }
+.brandLink:focus-visible { outline: 2px solid #0b5643; outline-offset: 3px; }
+.brandLogo { width: 144px; height: auto; }
+
+@media (max-width: 720px) {
+  .brandNav { min-height: 60px; }
+  .brandLogo { width: 126px; }
+}

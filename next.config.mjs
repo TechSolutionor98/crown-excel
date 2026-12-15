@@ -46,7 +46,12 @@ const nextConfig = {
     return [
       {
         source: '/client-document-submission',
-        destination: '/submit-documents',
+        destination: '/credit-application',
+        permanent: true,
+      },
+      {
+        source: '/submit-documents',
+        destination: '/credit-application',
         permanent: true,
       },
       {
