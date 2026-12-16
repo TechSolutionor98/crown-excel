@@ -14,6 +14,32 @@ export const CONSENT_TEXT = "I consent to Crown Excel collecting, storing and us
 export const RELATIONSHIPS = ["Vendor", "Customer", "Both"];
 export const YES_NO = ["Yes", "No"];
 export const PEPPOL_OPTIONS = [...YES_NO, "Not yet"];
+export const UAE_EMIRATES = [
+  { value: "Ajman", label: "Ajman" },
+  { value: "Umm Al Quwain", label: "Umm Al Quwain" },
+  { value: "Ras Al Khaimah", label: "Ras Al Khaimah" },
+  { value: "Fujairah", label: "Fujairah" },
+  { value: "Abu Dhabi", label: "Abu Dhabi" },
+  { value: "Dubai", label: "Dubai" },
+  { value: "Sharjah", label: "Sharjah" },
+];
+export const UAE_TRADE_AUTHORITIES = [
+  { value: "DED", label: "DED — Department of Economic Development" },
+  { value: "DDA", label: "DDA — Dubai Development Authority" },
+  { value: "ADCCI", label: "ADCCI — Abu Dhabi Chamber of Commerce and Industry" },
+  { value: "FTA", label: "FTA — Federal Tax Authority" },
+  { value: "DMCC", label: "DMCC — Dubai Multi Commodities Centre" },
+  { value: "JAFZA", label: "JAFZA — Jebel Ali Free Zone Authority" },
+  { value: "ADGM", label: "ADGM — Abu Dhabi Global Market" },
+  { value: "DIFC", label: "DIFC — Dubai International Financial Centre" },
+];
+export const BUYER_REGISTRATION_TYPES = [
+  { value: "TL", label: "TL — Commercial / trade license" },
+  { value: "CL", label: "CL — Commercial license" },
+  { value: "EID", label: "EID — Emirates ID" },
+  { value: "PAS", label: "PAS — Passport" },
+  { value: "CD", label: "CD — Cabinet decision" },
+];
 
 const CERTIFICATE_TYPES = {
   pdf: { mime: "application/pdf", signature: [0x25, 0x50, 0x44, 0x46, 0x2d] },
@@ -56,7 +82,7 @@ export const STEPS = [
 
 export const FIELD_GROUPS = [
   [["formStartedAt", "Form started on"], ["relationship", "Partner relationship"], ["uaeRegistered", "UAE registered entity"], ["consent", "Data consent"]],
-  [["entityName", "Registered entity name"], ["country", "Country of registration"], ["registrationNumber", "Company registration number"], ["taxId", "Tax / VAT identification number"], ["certificate", "Company registration certificate"], ["address1", "Address line 1"], ["address2", "Address line 2"], ["city", "City"], ["postalCode", "PO Box / Postal code"]],
+  [["entityName", "Registered entity name"], ["country", "Country of registration"], ["registrationNumber", "Company registration number"], ["emirate", "Emirate / Subdivision"], ["tradeAuthority", "Authority Codes (for Trade Licenses)"], ["buyerRegistrationType", "Buyer Registration Type"], ["taxId", "Tax / VAT identification number"], ["certificate", "Company registration certificate"], ["address1", "Address line 1"], ["address2", "Address line 2"], ["city", "City"], ["postalCode", "PO Box / Postal code"]],
   [["corporateTax", "Registered for UAE Corporate Tax"], ["vat", "Registered for UAE VAT"]],
   [["peppolApplicable", "Peppol applicable"], ["peppolId", "Peppol ID / electronic address"], ["aspNumber", "Accredited Service Provider (ASP)"], ["accreditationNumber", "ASP accreditation number"], ["appointmentDate", "Expected ASP appointment date"]],
   [["fullName", "Full name"], ["designation", "Designation"], ["email", "Email address"], ["mobile", "Mobile number"], ["invoiceEmail", "Accounts Department email address"]],
@@ -68,7 +94,7 @@ export const TEXT_LIMITS = {
   email: 254, mobile: 40, invoiceEmail: 254,
 };
 
-const optionFields = ["relationship", "uaeRegistered", "country", "corporateTax", "vat", "peppolApplicable", "aspNumber", "appointmentDate", "mobileCountry"];
+const optionFields = ["relationship", "uaeRegistered", "country", "corporateTax", "vat", "peppolApplicable", "aspNumber", "appointmentDate", "mobileCountry", "emirate", "tradeAuthority", "buyerRegistrationType"];
 const identifier = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ./_()-]*$/u;
 const postalIdentifier = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .-]*$/u;
 const personName = /^[\p{L}\p{M}\p{Zs}\p{Pd}.'’ʻ·・\u200c\u200d]+$/u;
@@ -90,6 +116,9 @@ export function cleanEinvoiceFields(values) {
     [key, typeof values[key] === "string" ? values[key].trim() : ""]
   ));
   fields.relationship = relationshipLabel(fields.relationship);
+  if (fields.country !== "AE") {
+    fields.emirate = fields.tradeAuthority = fields.buyerRegistrationType = "";
+  }
   if (/^not applicable$/i.test(fields.taxId)) fields.taxId = "Not applicable";
   if (/^not applicable$/i.test(fields.postalCode)) fields.postalCode = "Not applicable";
   if (fields.country === "AE" && /^[0-9٠-٩۰-۹ ]{1,100}$/.test(fields.taxId)) {
@@ -195,6 +224,14 @@ export function validateEinvoice(fields, certificate, step) {
   if (step === 1) {
     text("entityName", "the registered entity name", value => /[\p{L}\p{N}]/u.test(value), "Enter the company name as it appears on your certificate.");
     if (!countryNames.has(fields.country)) errors.country = "Select a country of registration.";
+    if (fields.country === "AE") {
+      const optionalChoice = (key, options, message) => {
+        if (fields[key] && !options.some(option => option.value === fields[key])) errors[key] = message;
+      };
+      optionalChoice("emirate", UAE_EMIRATES, "Select an emirate or subdivision from the list.");
+      optionalChoice("tradeAuthority", UAE_TRADE_AUTHORITIES, "Select an authority from the list.");
+      optionalChoice("buyerRegistrationType", BUYER_REGISTRATION_TYPES, "Select a buyer registration type from the list.");
+    }
     text("registrationNumber", "your company registration number",
       value => identifier.test(value) && /\p{N}/u.test(value), "Enter the registration number shown on your certificate.");
     text("taxId", "your Tax / VAT ID or ‘Not applicable’", value => {
@@ -274,6 +311,9 @@ export function getReviewRows(fields, step) {
     formStartedAt: formatDubaiTime(fields.formStartedAt),
     consent: fields.consent ? "Accepted" : "Pending",
     country: fields.countryName || countryNames.get(fields.country),
+    emirate: UAE_EMIRATES.find(option => option.value === fields.emirate)?.label,
+    tradeAuthority: UAE_TRADE_AUTHORITIES.find(option => option.value === fields.tradeAuthority)?.label,
+    buyerRegistrationType: BUYER_REGISTRATION_TYPES.find(option => option.value === fields.buyerRegistrationType)?.label,
     certificate: fields.certificate?.name,
     aspNumber: fields.aspName || providerNames.get(fields.aspNumber),
     accreditationNumber: fields.aspNumber,
