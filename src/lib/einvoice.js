@@ -1,6 +1,7 @@
 import { Metadata, PhoneNumber } from "libphonenumber-js/core";
 import { AsYouType, getCountries, getCountryCallingCode, parseDigits, parsePhoneNumberFromString } from "libphonenumber-js/max";
 import phoneMetadata from "libphonenumber-js/metadata.max";
+import { allCountries as countryRegionData } from "country-region-data";
 import { ASP_PROVIDERS } from "../data/einvoiceProviders.js";
 
 export const EINVOICE_COLLECTION = "einvoice_submissions";
@@ -40,6 +41,30 @@ export const BUYER_REGISTRATION_TYPES = [
   { value: "PAS", label: "PAS — Passport" },
   { value: "CD", label: "CD — Cabinet decision" },
 ];
+
+const subdivisionOptionsByCountry = new Map(countryRegionData.map(([, countryCode, regions]) => [
+  countryCode,
+  regions.map(([name]) => ({ value: name, label: name })),
+]));
+subdivisionOptionsByCountry.set("AE", UAE_EMIRATES);
+// Svalbard and Jan Mayen are selectable in the country list but are not included
+// in the dataset's ISO 3166-2 country records.
+subdivisionOptionsByCountry.set("SJ", [
+  { value: "Svalbard", label: "Svalbard" },
+  { value: "Jan Mayen", label: "Jan Mayen" },
+]);
+
+export function getSubdivisionOptions(country) {
+  return subdivisionOptionsByCountry.get(country) || [];
+}
+
+export function getSubdivisionLabel(country) {
+  if (country === "AE") return "Emirate / Subdivision";
+  if (country === "US") return "State / Territory";
+  if (country === "CA") return "Province / Territory";
+  if (country === "GB") return "County / Council Area";
+  return "State / Province / Region";
+}
 
 const CERTIFICATE_TYPES = {
   pdf: { mime: "application/pdf", signature: [0x25, 0x50, 0x44, 0x46, 0x2d] },
@@ -116,9 +141,6 @@ export function cleanEinvoiceFields(values) {
     [key, typeof values[key] === "string" ? values[key].trim() : ""]
   ));
   fields.relationship = relationshipLabel(fields.relationship);
-  if (fields.country !== "AE") {
-    fields.emirate = fields.tradeAuthority = fields.buyerRegistrationType = "";
-  }
   if (/^not applicable$/i.test(fields.taxId)) fields.taxId = "Not applicable";
   if (/^not applicable$/i.test(fields.postalCode)) fields.postalCode = "Not applicable";
   if (fields.country === "AE" && /^[0-9٠-٩۰-۹ ]{1,100}$/.test(fields.taxId)) {
@@ -224,13 +246,15 @@ export function validateEinvoice(fields, certificate, step) {
   if (step === 1) {
     text("entityName", "the registered entity name", value => /[\p{L}\p{N}]/u.test(value), "Enter the company name as it appears on your certificate.");
     if (!countryNames.has(fields.country)) errors.country = "Select a country of registration.";
-    if (fields.country === "AE") {
-      const optionalChoice = (key, options, message) => {
-        if (fields[key] && !options.some(option => option.value === fields[key])) errors[key] = message;
-      };
-      optionalChoice("emirate", UAE_EMIRATES, "Select an emirate or subdivision from the list.");
-      optionalChoice("tradeAuthority", UAE_TRADE_AUTHORITIES, "Select an authority from the list.");
-      optionalChoice("buyerRegistrationType", BUYER_REGISTRATION_TYPES, "Select a buyer registration type from the list.");
+    const subdivisionOptions = getSubdivisionOptions(fields.country);
+    if (!subdivisionOptions.some(option => option.value === fields.emirate)) {
+      errors.emirate = "Select a subdivision for your country of registration.";
+    }
+    if (!UAE_TRADE_AUTHORITIES.some(option => option.value === fields.tradeAuthority)) {
+      errors.tradeAuthority = "Select an authority from the list.";
+    }
+    if (!BUYER_REGISTRATION_TYPES.some(option => option.value === fields.buyerRegistrationType)) {
+      errors.buyerRegistrationType = "Select a buyer registration type from the list.";
     }
     text("registrationNumber", "your company registration number",
       value => identifier.test(value) && /\p{N}/u.test(value), "Enter the registration number shown on your certificate.");
@@ -311,7 +335,7 @@ export function getReviewRows(fields, step) {
     formStartedAt: formatDubaiTime(fields.formStartedAt),
     consent: fields.consent ? "Accepted" : "Pending",
     country: fields.countryName || countryNames.get(fields.country),
-    emirate: UAE_EMIRATES.find(option => option.value === fields.emirate)?.label,
+    emirate: getSubdivisionOptions(fields.country).find(option => option.value === fields.emirate)?.label,
     tradeAuthority: UAE_TRADE_AUTHORITIES.find(option => option.value === fields.tradeAuthority)?.label,
     buyerRegistrationType: BUYER_REGISTRATION_TYPES.find(option => option.value === fields.buyerRegistrationType)?.label,
     certificate: fields.certificate?.name,

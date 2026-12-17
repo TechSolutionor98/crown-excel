@@ -12,7 +12,7 @@ import {
   getMobileInputDigits, getReviewRows, mobileLengthHint, MOBILE_COUNTRIES, parseEinvoiceMobile, PEPPOL_OPTIONS,
   EINVOICE_DESCRIPTION, EINVOICE_TITLE, REGISTRATION_CONFIRMATION, RELATIONSHIPS, STEPS, TEXT_LIMITS,
   validateCertificateContent, validateEinvoice, YES_NO,
-  BUYER_REGISTRATION_TYPES, UAE_EMIRATES, UAE_TRADE_AUTHORITIES,
+  BUYER_REGISTRATION_TYPES, UAE_TRADE_AUTHORITIES, getSubdivisionLabel, getSubdivisionOptions,
 } from "@/lib/einvoice";
 import heroArt from "../../../public/images/einvoice-hero.webp";
 import styles from "./einvoice.module.css";
@@ -64,12 +64,12 @@ function FieldError({ name, error }) {
   return error ? <p id={name + "-error"} className={styles.fieldError}>{error}</p> : null;
 }
 
-function DropdownField({ name, label, value, options, onChange, error }) {
+function DropdownField({ name, label, value, options, onChange, error, disabled = false }) {
   return (
-    <Field name={name} label={label} optional error={error}>
+    <Field name={name} label={label} error={error}>
       <div className={styles.select}>
         <select id={name} name={name} className={styles.control} value={value ?? ""}
-          onChange={event => onChange(name, event.target.value)} aria-invalid={!!error}
+          onChange={event => onChange(name, event.target.value)} required disabled={disabled} aria-invalid={!!error}
           aria-describedby={describedBy(name, false, error)}>
           <option value="">Select an option</option>
           {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
@@ -347,12 +347,12 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
       ...previous,
       [name]: value,
       ...(name === "mobileCountry" && value !== previous.mobileCountry && { mobile: "" }),
-      ...(name === "country" && value !== "AE" && { emirate: "", tradeAuthority: "", buyerRegistrationType: "" }),
+      ...(name === "country" && value !== previous.country && { emirate: "" }),
     }));
     setErrors(previous => ({
       ...previous, [name]: undefined,
       ...(name === "mobileCountry" && { mobile: undefined }),
-      ...(name === "country" && { taxId: undefined, postalCode: undefined }),
+      ...(name === "country" && { taxId: undefined, postalCode: undefined, emirate: undefined }),
     }));
   }
 
@@ -528,16 +528,15 @@ export default function EinvoiceForm({ formId, formStartedAt }) {
                           options={COUNTRIES} value={fields.country} onChange={update} error={errors.country} />
                         {text("registrationNumber", "Company registration number")}
                       </div>
-                      {fields.country === "AE" && (
-                        <div className={`${styles.fieldGrid} ${styles.uaeRegistrationFields}`}>
-                          <DropdownField name="emirate" label="Emirate / Subdivision" value={fields.emirate}
-                            options={UAE_EMIRATES} onChange={update} error={errors.emirate} />
-                          <DropdownField name="tradeAuthority" label="Authority Codes (for Trade Licenses)" value={fields.tradeAuthority}
-                            options={UAE_TRADE_AUTHORITIES} onChange={update} error={errors.tradeAuthority} />
-                          <DropdownField name="buyerRegistrationType" label="Buyer Registration Type" value={fields.buyerRegistrationType}
-                            options={BUYER_REGISTRATION_TYPES} onChange={update} error={errors.buyerRegistrationType} />
-                        </div>
-                      )}
+                      <div className={`${styles.fieldGrid} ${styles.uaeRegistrationFields}`}>
+                        <DropdownField name="emirate" label={getSubdivisionLabel(fields.country)} value={fields.emirate}
+                          options={getSubdivisionOptions(fields.country)} onChange={update} error={errors.emirate}
+                          disabled={!fields.country} />
+                        <DropdownField name="tradeAuthority" label="Authority Codes (for Trade Licenses)" value={fields.tradeAuthority}
+                          options={UAE_TRADE_AUTHORITIES} onChange={update} error={errors.tradeAuthority} />
+                        <DropdownField name="buyerRegistrationType" label="Buyer Registration Type" value={fields.buyerRegistrationType}
+                          options={BUYER_REGISTRATION_TYPES} onChange={update} error={errors.buyerRegistrationType} />
+                      </div>
                       {text("taxId", "Tax / VAT identification number (home country)", {
                         hint: fields.country === "AE"
                           ? "Enter the 10-digit UAE TIN, 15-digit TRN or “Not applicable”."
