@@ -161,7 +161,7 @@ export default function AdminLayout({ children, title = '' }) {
     { href: "/admin/applications", label: "Job Applications", group: "Management" },
     { href: "/admin/contact-submissions", label: "Inquiry Form", group: "Management" },
     { href: "/admin/einvoice", label: "E-invoice Form", group: "Management" },
-    { href: "/admin/client-document-submissions", label: "Client Document Submissions", group: "Management" },
+    { href: "/admin/client-document-submissions", label: "Credit Application", group: "Management" },
     { href: "/admin/reviews", label: "Reviews", group: "Management" },
     { href: "/admin/settings", label: "Business Settings", group: "Management" },
     { href: "/admin/pages", label: "Pages & Routes", group: "CMS" },
