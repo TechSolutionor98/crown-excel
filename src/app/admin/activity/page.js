@@ -1,6 +1,7 @@
 import React from 'react';
 import ActivityClient from './ActivityClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'Activity Logs - Admin' };
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export default async function ActivityPage() {
   let total = 0;
 
   try {
-    const res = await fetch(`${apiBase}/api/cms/activity?websiteId=all&limit=50`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/cms/activity?websiteId=all&limit=50`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       logs = data.logs || [];

@@ -1,6 +1,7 @@
 import React from 'react';
 import BlogFormClient from '../../components/BlogFormClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 import Link from 'next/link';
 
 export const metadata = { title: 'Edit Blog - Admin' };
@@ -13,7 +14,7 @@ export default async function EditBlogPage({ params }) {
 
   let blog = null;
   try {
-    const res = await fetch(`${apiBase}/api/blogs?id=${id}`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/blogs?id=${id}`, { cache: 'no-store' });
     if (res.ok) {
       blog = await res.json();
     }

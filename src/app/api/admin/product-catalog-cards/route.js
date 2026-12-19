@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 import { logActivity } from '@/lib/activity-logger';
 
 const CORS_HEADERS = {
@@ -18,35 +19,10 @@ function jsonResponse(data, status = 200) {
   return NextResponse.json(data, { status, headers: CORS_HEADERS });
 }
 
-function getUserFromRequest(request) {
-  const token = request.cookies.get('jwt')?.value;
-  if (!token) return null;
-  if (token === 'demo-jwt-token') {
-    return { role: 'super_admin', roles: ['super_admin'] };
-  }
-  try {
-    const decoded = JSON.parse(Buffer.from(token, 'base64').toString('utf-8'));
-    return {
-      ...decoded,
-      roles: Array.isArray(decoded.roles) ? decoded.roles : (decoded.role ? [decoded.role] : []),
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
-function canModifyContent(user) {
-  if (process.env.NODE_ENV !== 'production' && !user) return true;
-  if (!user) return false;
-  const userRoles = Array.isArray(user.roles) && user.roles.length > 0
-    ? user.roles
-    : (user.role ? [user.role] : []);
-  return userRoles.some(r => ['super_admin', 'admin', 'editor', 'client'].includes(r));
-}
-
 // GET /api/admin/product-catalog-cards → Fetch currently selected homepage products
 export async function GET(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/product-catalog-cards', 'view'))) return jsonResponse({ error: 'View access to Product Catalog Cards is required.' }, 403);
     const db = await getDb();
     const collection = db.collection('cms_page_content');
 
@@ -77,11 +53,7 @@ export async function GET(request) {
 // POST /api/admin/product-catalog-cards → Save homepage product card selections
 export async function POST(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!canModifyContent(user)) {
-      return jsonResponse({ error: 'Access denied. Content Editor permission required.' }, 403);
-    }
-
+    if (!(await hasAdminPageAccess('/admin/product-catalog-cards', 'edit'))) return jsonResponse({ error: 'Edit access to Product Catalog Cards is required.' }, 403);
     const body = await request.json();
     const { selectedProducts } = body;
 

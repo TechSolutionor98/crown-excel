@@ -1,6 +1,7 @@
 import React from 'react';
 import PagesClient from './PagesClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'Pages - Admin' };
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export default async function PagesPage() {
   let scanError = null;
 
   try {
-    const res = await fetch(`${apiBase}/api/cms/routes?websiteId=default`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/cms/routes?websiteId=default`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       routes = data.routes || [];

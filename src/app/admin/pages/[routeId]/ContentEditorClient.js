@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { FiArrowLeft, FiSave, FiPlus, FiTrash2, FiChevronUp, FiChevronDown, FiEye, FiCheckCircle, FiAlertCircle, FiImage, FiType, FiLink, FiFileText, FiX } from 'react-icons/fi';
 import ProductCatalogSelector from './components/ProductCatalogSelector';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 // Standalone Custom ContentEditable Component for safe rich-text rendering & editing
 function ContentEditable({ value, onChange, disabled, id, className, placeholder, isSingleLine }) {
@@ -107,7 +108,7 @@ export default function ContentEditorClient({ initialContent, routeId, routePath
   const [messageType, setMessageType] = useState('');
   const [uploadingField, setUploadingField] = useState(null); // 'sectionIndex_fieldKey'
   const [showTemplateModal, setShowTemplateModal] = useState(false);
-  const [currentUser, setCurrentUser] = useState(null);
+  const { canEdit: canEditContent } = useAdminPageAccess('/admin/pages');
 
   // Link Modal States
   const [showLinkModal, setShowLinkModal] = useState(false);
@@ -120,27 +121,6 @@ export default function ContentEditorClient({ initialContent, routeId, routePath
   const [existingLinkDetected, setExistingLinkDetected] = useState(false);
   const [savedRange, setSavedRange] = useState(null);
   const [targetAnchorNode, setTargetAnchorNode] = useState(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        try {
-          setCurrentUser(JSON.parse(userStr));
-        } catch (e) {
-          console.error("Failed to parse user session:", e);
-        }
-      } else {
-        const token = localStorage.getItem("jwt");
-        if (token) {
-          setCurrentUser({ name: "Super Admin", role: "super_admin" });
-        }
-      }
-    }
-  }, []);
-
-  const role = currentUser?.role || 'super_admin';
-  const canEditContent = role !== 'viewer';
 
   // Toggle page status (Active / Inactive)
   const handleToggleRouteStatus = async (newStatus) => {

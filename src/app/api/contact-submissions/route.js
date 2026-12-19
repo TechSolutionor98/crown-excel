@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { logActivity } from '@/lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 async function getSubmissions() {
   const db = await getDb();
@@ -36,6 +37,7 @@ export async function OPTIONS() {
 
 export async function GET() {
   try {
+    if (!(await hasAdminPageAccess('/admin/contact-submissions', 'view'))) return NextResponse.json({ error: 'View access to Inquiry Form is required.' }, { status: 403, headers: CORS_HEADERS });
     const subs = await getSubmissions();
     return NextResponse.json(subs.map(s => ({
       id: s._id?.toString?.() || s.id,

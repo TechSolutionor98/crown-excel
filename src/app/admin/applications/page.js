@@ -1,6 +1,7 @@
 import React from 'react';
 import ApplicationsTableClient from './ApplicationsTableClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'Applications - Admin' };
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export default async function ApplicationsPage() {
   const apiBase = getApiBase();
   let applications = [];
   try {
-    const res = await fetch(`${apiBase}/api/applications`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/applications`, { cache: 'no-store' });
     console.log('res', res);
     if (res.ok) applications = await res.json();
   } catch (err) { console.error('Failed to fetch applications', err); }

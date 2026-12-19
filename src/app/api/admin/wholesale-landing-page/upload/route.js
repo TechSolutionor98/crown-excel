@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 import cloudinary from 'cloudinary';
 
 // Cloudinary config
@@ -20,6 +21,7 @@ export async function OPTIONS() {
 
 export async function POST(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/wholesale-landing-page', 'edit'))) return Response.json({ error: 'Edit access to Wholesale Landing Page is required.' }, { status: 403 });
     const formData = await request.formData();
     const file = formData.get('file');
 
@@ -54,4 +56,3 @@ export async function POST(request) {
     );
   }
 }
-

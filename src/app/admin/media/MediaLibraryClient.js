@@ -1,8 +1,10 @@
 "use client";
 import React, { useState, useRef } from 'react';
 import { FiUpload, FiSearch, FiGrid, FiList, FiTrash2, FiCopy, FiEdit2, FiImage, FiX, FiCheckCircle, FiAlertCircle, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0, initialFolders = [], apiBase }) {
+  const { canEdit } = useAdminPageAccess('/admin/media');
   const [media, setMedia] = useState(initialMedia);
   const [total, setTotal] = useState(initialTotal);
   const [folders, setFolders] = useState(initialFolders);
@@ -176,7 +178,7 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
       )}
 
       {/* Upload Zone */}
-      <div
+      {canEdit && <div
         className={`bg-white rounded-lg shadow p-8 border-2 border-dashed transition-colors text-center cursor-pointer
           ${dragActive ? 'border-[#084032] bg-green-50' : 'border-gray-300 hover:border-gray-400'}`}
         onDragEnter={handleDrag}
@@ -204,7 +206,7 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
             <p className="text-xs text-gray-400 mt-1">PNG, JPG, WEBP, SVG up to 10MB</p>
           </>
         )}
-      </div>
+      </div>}
 
       {/* Filters Bar */}
       <div className="bg-white p-4 rounded-lg shadow">
@@ -280,13 +282,13 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
                     >
                       <FiCopy size={14} />
                     </button>
-                    <button
+                    {canEdit && <button
                       onClick={(e) => { e.stopPropagation(); handleDelete(item._id); }}
                       className="p-2 bg-white rounded-full shadow hover:bg-red-50 text-red-500"
                       title="Delete"
                     >
                       <FiTrash2 size={14} />
-                    </button>
+                    </button>}
                   </div>
                 </div>
               </div>
@@ -331,15 +333,15 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
                       <button onClick={() => copyUrl(item.url)} className="p-1.5 text-gray-400 hover:text-gray-600" title="Copy URL">
                         <FiCopy size={14} />
                       </button>
-                      <button
+                      {canEdit && <button
                         onClick={() => { setSelectedMedia(item); setEditData({ alt: item.alt || '', title: item.title || '', folder: item.folder || '' }); }}
                         className="p-1.5 text-gray-400 hover:text-blue-600" title="Edit"
                       >
                         <FiEdit2 size={14} />
-                      </button>
-                      <button onClick={() => handleDelete(item._id)} className="p-1.5 text-gray-400 hover:text-red-600" title="Delete">
+                      </button>}
+                      {canEdit && <button onClick={() => handleDelete(item._id)} className="p-1.5 text-gray-400 hover:text-red-600" title="Delete">
                         <FiTrash2 size={14} />
-                      </button>
+                      </button>}
                     </div>
                   </td>
                 </tr>
@@ -404,6 +406,7 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
                 <div>
                   <label className="text-xs text-gray-500 block mb-1">Alt Text</label>
                   <input
+                    disabled={!canEdit}
                     value={editData.alt}
                     onChange={(e) => setEditData(prev => ({ ...prev, alt: e.target.value }))}
                     className="w-full rounded border border-gray-300 px-3 py-1.5 text-sm focus:border-[#084032] focus:ring-1 focus:ring-[#00a63e] outline-none"
@@ -413,6 +416,7 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
                 <div>
                   <label className="text-xs text-gray-500 block mb-1">Title</label>
                   <input
+                    disabled={!canEdit}
                     value={editData.title}
                     onChange={(e) => setEditData(prev => ({ ...prev, title: e.target.value }))}
                     className="w-full rounded border border-gray-300 px-3 py-1.5 text-sm focus:border-[#084032] focus:ring-1 focus:ring-[#00a63e] outline-none"
@@ -436,18 +440,18 @@ export default function MediaLibraryClient({ initialMedia = [], initialTotal = 0
                   </div>
                 </div>
                 <div className="flex gap-2 pt-2">
-                  <button
+                  {canEdit && <button
                     onClick={handleUpdateMeta}
                     className="flex-1 px-4 py-2 bg-[#084032] text-white text-sm rounded hover:bg-[#0a5c48] transition font-medium"
                   >
                     Save Changes
-                  </button>
-                  <button
+                  </button>}
+                  {canEdit && <button
                     onClick={() => handleDelete(selectedMedia._id)}
                     className="px-4 py-2 bg-red-50 text-red-600 text-sm rounded hover:bg-red-100 transition font-medium"
                   >
                     Delete
-                  </button>
+                  </button>}
                 </div>
               </div>
             </div>

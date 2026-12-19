@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { logActivity } from '@/lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.NEXT_PUBLIC_ADMIN_ORIGIN || '*',
@@ -16,31 +17,6 @@ export async function OPTIONS() {
 
 function jsonResponse(data, status = 200) {
   return NextResponse.json(data, { status, headers: CORS_HEADERS });
-}
-
-function getUserFromRequest(request) {
-  const token = request.cookies.get("jwt")?.value;
-  if (!token) return null;
-  if (token === "demo-jwt-token") {
-    return { role: "super_admin", roles: ["super_admin"] };
-  }
-  try {
-    const decoded = JSON.parse(Buffer.from(token, 'base64').toString('utf-8'));
-    return {
-      ...decoded,
-      roles: Array.isArray(decoded.roles) ? decoded.roles : (decoded.role ? [decoded.role] : [])
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
-function hasSeoAccess(user) {
-  if (!user) return false;
-  const userRoles = Array.isArray(user.roles) && user.roles.length > 0
-    ? user.roles
-    : (user.role ? [user.role] : []);
-  return userRoles.some(r => ['super_admin', 'admin', 'seo', 'client'].includes(r));
 }
 
 /**
@@ -84,6 +60,7 @@ function calculateSeoScore(seo) {
 // GET /api/cms/seo → Get SEO data for a page (by routeId or path)
 export async function GET(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/seo', 'view'))) return jsonResponse({ error: 'View access to SEO Manager is required.' }, 403);
     const url = new URL(request.url);
     const routeId = url.searchParams.get('routeId');
     const path = url.searchParams.get('path');
@@ -174,10 +151,7 @@ export async function GET(request) {
 // POST /api/cms/seo → Create or update SEO data for a page
 export async function POST(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!hasSeoAccess(user)) {
-      return jsonResponse({ error: 'Access denied. You do not have permissions to manage SEO.' }, 403);
-    }
+    if (!(await hasAdminPageAccess('/admin/seo', 'edit'))) return jsonResponse({ error: 'Edit access to SEO Manager is required.' }, 403);
     const body = await request.json();
     const {
       routeId, path, websiteId = 'default',
@@ -277,10 +251,7 @@ export async function POST(request) {
 // DELETE /api/cms/seo → Delete SEO data
 export async function DELETE(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!hasSeoAccess(user)) {
-      return jsonResponse({ error: 'Access denied. You do not have permissions to manage SEO.' }, 403);
-    }
+    if (!(await hasAdminPageAccess('/admin/seo', 'edit'))) return jsonResponse({ error: 'Edit access to SEO Manager is required.' }, 403);
     const url = new URL(request.url);
     const id = url.searchParams.get('id');
 

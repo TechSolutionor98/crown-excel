@@ -1,6 +1,7 @@
 import React from 'react';
 import SettingsClient from './SettingsClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = {
   title: 'Website Settings - Admin',
@@ -34,7 +35,7 @@ export default async function SettingsPage() {
   };
 
   try {
-    const res = await fetch(`${apiBase}/api/settings`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/settings`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       if (data && typeof data === 'object') {

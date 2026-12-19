@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { MongoClient } from 'mongodb';
 import cloudinary from 'cloudinary';
 import { logActivity } from '../../../lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 // Cloudinary config (configured once)
 cloudinary.v2.config({
@@ -76,6 +77,9 @@ export async function GET() {
 // POST: Upload logo to Cloudinary, save URL in DB
 export async function POST(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/settings', 'edit'))) {
+      return NextResponse.json({ error: 'Edit access to Business Settings is required.' }, { status: 403 });
+    }
     const formData = await req.formData();
     const file = formData.get('logo');
     if (!file) return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });

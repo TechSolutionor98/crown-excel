@@ -1,6 +1,7 @@
 import React from 'react';
 import BlogsListClient from './BlogsListClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'Blogs - Admin' };
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export default async function BlogsPage() {
   const apiBase = getApiBase();
   let blogs = [];
   try {
-    const res = await fetch(`${apiBase}/api/blogs?all=true`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/blogs?all=true`, { cache: 'no-store' });
     if (res.ok) blogs = await res.json();
   } catch (err) { 
     console.error('Failed to fetch blogs', err); 

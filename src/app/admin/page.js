@@ -1,4 +1,5 @@
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 // app/admin/dashboard/page.tsx (or pages/admin/dashboard.tsx if using Pages Router)
 
@@ -8,12 +9,12 @@ async function fetchCounts() {
   try {
     const apiBase = getApiBase();
     const [appRes, contactRes, reviewRes, routesRes, mediaRes, websitesRes] = await Promise.all([
-      fetch(`${apiBase}/api/applications`, { cache: 'no-store' }),
-      fetch(`${apiBase}/api/contact-submissions`, { cache: 'no-store' }),
-      fetch(`${apiBase}/api/reviews`, { cache: 'no-store' }),
-      fetch(`${apiBase}/api/cms/routes?websiteId=default`, { cache: 'no-store' }).catch(() => null),
-      fetch(`${apiBase}/api/cms/media?websiteId=default&limit=1`, { cache: 'no-store' }).catch(() => null),
-      fetch(`${apiBase}/api/cms/websites`, { cache: 'no-store' }).catch(() => null),
+      adminFetch(`${apiBase}/api/applications`, { cache: 'no-store' }),
+      adminFetch(`${apiBase}/api/contact-submissions`, { cache: 'no-store' }),
+      adminFetch(`${apiBase}/api/reviews`, { cache: 'no-store' }),
+      adminFetch(`${apiBase}/api/cms/routes?websiteId=default`, { cache: 'no-store' }).catch(() => null),
+      adminFetch(`${apiBase}/api/cms/media?websiteId=default&limit=1`, { cache: 'no-store' }).catch(() => null),
+      adminFetch(`${apiBase}/api/cms/websites`, { cache: 'no-store' }).catch(() => null),
     ]);
 
     const [appData, contactData, reviewData] = await Promise.all([

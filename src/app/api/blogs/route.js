@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '../../../lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { logActivity } from '../../../lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -49,6 +50,7 @@ export async function GET(req) {
     const id = url.searchParams.get('id');
     const slug = url.searchParams.get('slug');
     const all = url.searchParams.get('all') === 'true'; // admin views all (published & drafts)
+    if (all && !(await hasAdminPageAccess('/admin/blogs', 'view'))) return jsonResponse({ error: 'View access to Blogs is required.' }, 403);
 
     const db = await getDb();
     const col = db.collection('cms_blogs');
@@ -116,6 +118,7 @@ export async function GET(req) {
 // POST /api/blogs -> create a blog
 export async function POST(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/blogs/add', 'edit'))) return jsonResponse({ error: 'Edit access to Add Blog is required.' }, 403);
     const body = await req.json();
     const title = (body.title || '').toString().trim();
     let slug = normalizeBlogSlug(body.slug, title);
@@ -180,6 +183,7 @@ export async function POST(req) {
 // PATCH /api/blogs -> update a blog (supports single blog update or bulk author update)
 export async function PATCH(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/blogs', 'edit'))) return jsonResponse({ error: 'Edit access to Blogs is required.' }, 403);
     const body = await req.json();
 
     // Bulk Author Management: update author for multiple blogs at once
@@ -287,6 +291,7 @@ export async function PATCH(req) {
 // DELETE /api/blogs?id=... -> delete a blog and its comments
 export async function DELETE(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/blogs', 'edit'))) return jsonResponse({ error: 'Edit access to Blogs is required.' }, 403);
     const url = new URL(req.url);
     const id = url.searchParams.get('id');
     if (!id) return jsonResponse({ error: 'id is required' }, 400);

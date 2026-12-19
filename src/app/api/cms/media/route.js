@@ -3,6 +3,7 @@ import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import cloudinary from 'cloudinary';
 import { logActivity } from '@/lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 // Cloudinary config (reuse from existing logo route)
 cloudinary.v2.config({
@@ -25,34 +26,10 @@ function jsonResponse(data, status = 200) {
   return NextResponse.json(data, { status, headers: CORS_HEADERS });
 }
 
-function getUserFromRequest(request) {
-  const token = request.cookies.get("jwt")?.value;
-  if (!token) return null;
-  if (token === "demo-jwt-token") {
-    return { role: "super_admin", roles: ["super_admin"] };
-  }
-  try {
-    const decoded = JSON.parse(Buffer.from(token, 'base64').toString('utf-8'));
-    return {
-      ...decoded,
-      roles: Array.isArray(decoded.roles) ? decoded.roles : (decoded.role ? [decoded.role] : [])
-    };
-  } catch (e) {
-    return null;
-  }
-}
-
-function canManageMedia(user) {
-  if (!user) return false;
-  const userRoles = Array.isArray(user.roles) && user.roles.length > 0
-    ? user.roles
-    : (user.role ? [user.role] : []);
-  return userRoles.some(r => ['super_admin', 'admin', 'editor', 'client', 'blog'].includes(r));
-}
-
 // GET /api/cms/media → List media files
 export async function GET(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/media', 'view'))) return jsonResponse({ error: 'View access to Media Library is required.' }, 403);
     const url = new URL(request.url);
     const websiteId = url.searchParams.get('websiteId') || 'default';
     const search = url.searchParams.get('search') || '';
@@ -107,10 +84,7 @@ export async function GET(request) {
 // POST /api/cms/media → Upload media file
 export async function POST(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!canManageMedia(user)) {
-      return jsonResponse({ error: 'Access denied. Media management permission required.' }, 403);
-    }
+    if (!(await hasAdminPageAccess('/admin/media', 'edit'))) return jsonResponse({ error: 'Edit access to Media Library is required.' }, 403);
     const formData = await request.formData();
     const file = formData.get('file');
     const websiteId = formData.get('websiteId') || 'default';
@@ -182,6 +156,7 @@ export async function POST(request) {
 // PATCH /api/cms/media → Update media metadata
 export async function PATCH(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/media', 'edit'))) return jsonResponse({ error: 'Edit access to Media Library is required.' }, 403);
     const body = await request.json();
     const { id, alt, title, folder, tags } = body;
 
@@ -215,10 +190,7 @@ export async function PATCH(request) {
 // DELETE /api/cms/media → Delete media file
 export async function DELETE(request) {
   try {
-    const user = getUserFromRequest(request);
-    if (!canManageMedia(user)) {
-      return jsonResponse({ error: 'Access denied. Media management permission required.' }, 403);
-    }
+    if (!(await hasAdminPageAccess('/admin/media', 'edit'))) return jsonResponse({ error: 'Edit access to Media Library is required.' }, 403);
     const url = new URL(request.url);
     const id = url.searchParams.get('id');
 

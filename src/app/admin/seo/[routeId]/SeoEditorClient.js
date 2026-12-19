@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { FiArrowLeft, FiSave, FiEye, FiSearch, FiCheckCircle, FiAlertCircle } from 'react-icons/fi';
 import toast from 'react-hot-toast';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 const InputField = ({ label, value, onChange, type = 'text', placeholder = '', helpText = '', maxLength, disabled }) => (
   <div className="flex flex-col mb-4">
@@ -56,28 +57,7 @@ export default function SeoEditorClient({ initialSeo, routeId, routePath, apiBas
   const [keywordsInput, setKeywordsInput] = useState(
     Array.isArray(seo.metaKeywords) ? seo.metaKeywords.join(', ') : ''
   );
-  const [currentUser, setCurrentUser] = useState(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        try {
-          setCurrentUser(JSON.parse(userStr));
-        } catch (e) {
-          console.error("Failed to parse user session:", e);
-        }
-      } else {
-        const token = localStorage.getItem("jwt");
-        if (token) {
-          setCurrentUser({ name: "Super Admin", role: "super_admin" });
-        }
-      }
-    }
-  }, []);
-
-  const role = currentUser?.role || 'super_admin';
-  const canEditSeo = ['super_admin', 'admin', 'seo', 'client'].includes(role);
+  const { canEdit: canEditSeo } = useAdminPageAccess('/admin/seo');
 
   const handleChange = (section, field, value) => {
     if (!canEditSeo) return;

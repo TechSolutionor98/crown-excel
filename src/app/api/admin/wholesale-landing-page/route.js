@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 import { DEFAULT_WHOLESALE_PRODUCTS } from '@/lib/wholesaleProductsSeed';
 
 const CORS_HEADERS = {
@@ -21,6 +22,7 @@ function jsonResponse(data, status = 200) {
 // GET /api/admin/wholesale-landing-page → Fetch all wholesale landing page products
 export async function GET(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/wholesale-landing-page', 'view'))) return jsonResponse({ error: 'View access to Wholesale Landing Page is required.' }, 403);
     const db = await getDb();
     const collection = db.collection('wholesale_products');
 
@@ -70,6 +72,7 @@ export async function GET(request) {
 // POST /api/admin/wholesale-landing-page → Add new product card
 export async function POST(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/wholesale-landing-page', 'edit'))) return jsonResponse({ error: 'Edit access to Wholesale Landing Page is required.' }, 403);
     const body = await request.json();
     const {
       category,
@@ -130,6 +133,7 @@ export async function POST(request) {
 // PUT /api/admin/wholesale-landing-page → Edit / Update existing product card
 export async function PUT(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/wholesale-landing-page', 'edit'))) return jsonResponse({ error: 'Edit access to Wholesale Landing Page is required.' }, 403);
     const body = await request.json();
     const { _id, ...updateFields } = body;
 
@@ -184,6 +188,7 @@ export async function PUT(request) {
 // DELETE /api/admin/wholesale-landing-page?id=... → Delete product card
 export async function DELETE(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/wholesale-landing-page', 'edit'))) return jsonResponse({ error: 'Edit access to Wholesale Landing Page is required.' }, 403);
     const { searchParams } = new URL(request.url);
     const id = searchParams.get('id');
 

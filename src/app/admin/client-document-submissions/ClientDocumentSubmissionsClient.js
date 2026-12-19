@@ -69,7 +69,7 @@ function CreditApplication({ submission, sections }) {
   });
 }
 
-function SubmissionModal({ initial, onClose, onUpdated }) {
+function SubmissionModal({ initial, onClose, onUpdated, canEdit }) {
   const [details, setDetails] = useState(null);
   const submission = details ?? initial;
   const [status, setStatus] = useState(initial.status || "Pending");
@@ -180,7 +180,7 @@ function SubmissionModal({ initial, onClose, onUpdated }) {
           </>}
           <section id="credit-status" className={styles.detailSection} tabIndex={-1}>
             <h3>Submission status</h3>
-            <fieldset className={styles.updateGrid} disabled={!details || saving}>
+            <fieldset className={styles.updateGrid} disabled={!canEdit || !details || saving}>
               <label>Status<select value={status} onChange={event => { setStatus(event.target.value); setMessage(""); }}>
                 {CLIENT_DOCUMENT_STATUSES.map(value => <option key={value}>{value}</option>)}
               </select></label>
@@ -194,16 +194,16 @@ function SubmissionModal({ initial, onClose, onUpdated }) {
         <footer className={styles.modalFooter}>
           {message && <p className="mr-auto self-center text-sm" role="status">{message}</p>}
           <button type="button" className={styles.secondaryButton} onClick={onClose}>Close</button>
-          <button type="button" className={styles.primaryButton} disabled={saving || !details} onClick={save}>
+          {canEdit && <button type="button" className={styles.primaryButton} disabled={saving || !details} onClick={save}>
             {saving ? <><LoaderCircle size={15} className={styles.spin} /> Saving…</> : "Save changes"}
-          </button>
+          </button>}
         </footer>
       </section>
     </div>
   );
 }
 
-export default function ClientDocumentSubmissionsClient({ submissions: allRows, counts, query, status, pageSize, total, page, totalPages, error }) {
+export default function ClientDocumentSubmissionsClient({ submissions: allRows, counts, query, status, pageSize, total, page, totalPages, error, canEdit = false }) {
   const router = useRouter();
   const [search, setSearch] = useState(query);
   const [selected, setSelected] = useState(null);
@@ -259,7 +259,7 @@ export default function ClientDocumentSubmissionsClient({ submissions: allRows, 
           <div className={styles.pagination}><span>{total ? `Showing ${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} of ${total}` : "Showing 0 submissions"}</span><div><button type="button" disabled={page <= 1 || isNavigating} onClick={() => navigate(pageHref(page - 1))}>Previous</button><strong>{page} / {totalPages}</strong><button type="button" disabled={page >= totalPages || isNavigating} onClick={() => navigate(pageHref(page + 1))}>Next</button></div></div>
         </>}
       </div>
-      {selected && <SubmissionModal initial={selected} onClose={() => setSelected(null)} onUpdated={updated => { setSelected(updated); router.refresh(); }} />}
+      {selected && <SubmissionModal initial={selected} canEdit={canEdit} onClose={() => setSelected(null)} onUpdated={updated => { setSelected(updated); router.refresh(); }} />}
     </div>
   );
 }

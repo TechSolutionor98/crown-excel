@@ -8,8 +8,9 @@ import Logo from "../../Components/Images/Mobile-logo.png"
 import Image from 'next/image';
 import { FiLogOut, FiLock } from 'react-icons/fi';
 import { IoIosLogOut } from "react-icons/io";
+import { ADMIN_PAGES, pageAccessForUser } from "@/lib/adminAccess";
 
-const ROLE_ALLOWED_ROUTES = {
+const LEGACY_ROLE_ALLOWED_ROUTES = {
   // ── Super Admin: everything ───────────────────────────────────────────────
   super_admin: ["*"],
 
@@ -89,42 +90,47 @@ export default function AdminLayout({ children, title = '' }) {
   const [blogsOpen, setBlogsOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    let active = true;
+
+    async function syncUser() {
+      if (typeof window === "undefined") return;
       const userStr = localStorage.getItem("user");
-      if (userStr) {
-        try {
-          const parsed = JSON.parse(userStr);
-          setCurrentUser(parsed);
-          // Sync fresh roles from database to keep permissions up to date
-          fetch(`/api/cms/users`)
-            .then(r => r.json())
-            .then(data => {
-              if (data && data.users && parsed.email) {
-                const fresh = data.users.find(u => u.email === parsed.email);
-                if (fresh) {
-                  const updatedUser = {
-                    ...parsed,
-                    name: fresh.name || parsed.name,
-                    role: fresh.role,
-                    roles: Array.isArray(fresh.roles) && fresh.roles.length > 0 ? fresh.roles : [fresh.role],
-                  };
-                  setCurrentUser(updatedUser);
-                  localStorage.setItem("user", JSON.stringify(updatedUser));
-                }
-              }
-            })
-            .catch(() => {});
-        } catch (e) {
-          console.error("Failed to parse user details:", e);
+      if (!userStr) {
+        if (active) setLoading(false);
+        return;
+      }
+
+      let parsed;
+      try {
+        parsed = JSON.parse(userStr);
+      } catch (error) {
+        console.error("Failed to parse user details:", error);
+        localStorage.removeItem("user");
+        if (active) setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/auth/me", { cache: "no-store" });
+        const data = response.ok ? await response.json() : null;
+        if (!active) return;
+        if (data?.user) {
+          const updatedUser = { ...parsed, ...data.user };
+          setCurrentUser(updatedUser);
+          localStorage.setItem("user", JSON.stringify(updatedUser));
+        } else {
+          setCurrentUser(null);
+          localStorage.removeItem("user");
         }
-      } else {
-        const token = localStorage.getItem("jwt");
-        if (token) {
-          setCurrentUser({ name: "Super Admin", role: "super_admin", roles: ["super_admin"] });
-        }
+      } catch {
+        if (active) setCurrentUser(null);
+      } finally {
+        if (active) setLoading(false);
       }
     }
-    setLoading(false);
+
+    syncUser();
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {
@@ -142,42 +148,22 @@ export default function AdminLayout({ children, title = '' }) {
 
   const isRouteAllowed = (path) => {
     if (roles.length === 0 && !role) return false; // Not loaded yet → deny all
+    if (currentUser?.pageAccess && typeof currentUser.pageAccess === "object") {
+      return pageAccessForUser(currentUser, path) !== "none";
+    }
     const effectiveRoles = roles.length > 0 ? roles : (role ? [role] : []);
     if (effectiveRoles.includes("super_admin")) return true;
-
     return effectiveRoles.some(r => {
-      const allowed = ROLE_ALLOWED_ROUTES[r] || [];
-      if (allowed.includes("*")) return true;
-      return allowed.some(allowedPath => {
-        if (allowedPath === "/admin") {
-          return path === "/admin" || path === "/admin/";
-        }
-        return path.startsWith(allowedPath);
-      });
+      const allowed = LEGACY_ROLE_ALLOWED_ROUTES[r] || [];
+      return allowed.includes("*") || allowed.some(allowedPath => allowedPath === "/admin"
+        ? path === "/admin" || path === "/admin/"
+        : path.startsWith(allowedPath));
     });
   };
 
-  const navLinks = [
-    { href: "/admin/applications", label: "Job Applications", group: "Management" },
-    { href: "/admin/contact-submissions", label: "Inquiry Form", group: "Management" },
-    { href: "/admin/einvoice", label: "E-invoice Form", group: "Management" },
-    { href: "/admin/client-document-submissions", label: "Credit Application", group: "Management" },
-    { href: "/admin/reviews", label: "Reviews", group: "Management" },
-    { href: "/admin/settings", label: "Business Settings", group: "Management" },
-    { href: "/admin/pages", label: "Pages & Routes", group: "CMS" },
-    { href: "/admin/wholesale-landing-page", label: "Wholesale Landing Page", group: "CMS" },
-    { href: "/admin/product-catalog-cards", label: "Product Catalog Cards", group: "CMS" },
-    { href: "/admin/seo", label: "SEO Manager", group: "CMS" },
-    { href: "/admin/redirects", label: "URL Redirects", group: "CMS" },
-    { href: "/admin/media", label: "Media Library", group: "CMS" },
-    { href: "/admin/blogs", label: "List Blogs", group: "Blogs" },
-    { href: "/admin/blogs/add", label: "Add Blog", group: "Blogs" },
-    { href: "/admin/blogs/comments", label: "Comment List", group: "Blogs" },
-    { href: "/admin/blogs/users", label: "Blog Users", group: "Blogs" },
-    { href: "/admin/appointments", label: "Appointment Links", group: "Scheduling" },
-    { href: "/admin/users", label: "Users", group: "Management" },
-    { href: "/admin/activity", label: "Activity Logs", group: "Management" },
-  ];
+  const navLinks = ADMIN_PAGES.filter(page => page.path !== "/admin").map(page => ({
+    href: page.path, label: page.label, group: page.group,
+  }));
 
   const filteredLinks = navLinks.filter(link => isRouteAllowed(link.href));
 
@@ -188,10 +174,11 @@ export default function AdminLayout({ children, title = '' }) {
     return acc;
   }, {});
 
-  const isAllowed = loading || (roles.length > 0 && isRouteAllowed(pathname));
+  const isAllowed = !loading && roles.length > 0 && isRouteAllowed(pathname);
+  const pageAccess = pageAccessForUser(currentUser, pathname);
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-white text-black relative">
+    <div data-admin-page-access={pageAccess} className="min-h-screen flex flex-col md:flex-row bg-white text-black relative">
 
       {/* Top-right Logout */}
       <div className="absolute top-4 right-4 z-50 flex items-center gap-3">
@@ -300,7 +287,11 @@ export default function AdminLayout({ children, title = '' }) {
           <h1 className="text-2xl font-semibold">{title}</h1>
         </header>
         <section>
-          {isAllowed ? (
+          {loading ? (
+            <div className="flex min-h-64 items-center justify-center text-sm text-gray-500">
+              Loading permissions...
+            </div>
+          ) : isAllowed ? (
             children
           ) : (
             <div className="flex flex-col items-center justify-center py-20 px-4 text-center">

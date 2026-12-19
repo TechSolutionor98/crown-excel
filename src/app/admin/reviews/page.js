@@ -1,6 +1,7 @@
 import React from 'react';
 import ReviewsTableClient from './ReviewsTableClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'Reviews - Admin' };
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export default async function ReviewsPage() {
   const apiBase = getApiBase();
   let reviews = [];
   try {
-    const res = await fetch(`${apiBase}/api/reviews?all=true`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/reviews?all=true`, { cache: 'no-store' });
     console.log('res', res);
     if (res.ok) reviews = await res.json();
   } catch (err) { console.error('Failed to fetch reviews', err); }

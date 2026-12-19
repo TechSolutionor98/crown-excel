@@ -1,6 +1,7 @@
 import React from 'react';
 import SeoOverviewClient from './SeoOverviewClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'SEO Manager - Admin' };
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export default async function SeoPage() {
   let pages = [];
 
   try {
-    const res = await fetch(`${apiBase}/api/cms/seo?all=true&websiteId=default`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/cms/seo?all=true&websiteId=default`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       pages = data.pages || [];

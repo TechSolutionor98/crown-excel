@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.NEXT_PUBLIC_ADMIN_ORIGIN || '*',
@@ -44,6 +45,7 @@ function buildRouteTree(routes) {
 // GET /api/cms/routes → List all routes
 export async function GET(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/pages', 'view'))) return jsonResponse({ error: 'View access to Pages & Routes is required.' }, 403);
     const url = new URL(request.url);
     const websiteId = url.searchParams.get('websiteId') || 'default';
     const status = url.searchParams.get('status'); // active | archived | draft
@@ -96,6 +98,7 @@ export async function GET(request) {
 // PATCH /api/cms/routes → Update route status or metadata
 export async function PATCH(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/pages', 'edit'))) return jsonResponse({ error: 'Edit access to Pages & Routes is required.' }, 403);
     const body = await request.json();
     const { id, status, customName } = body;
 
@@ -127,6 +130,7 @@ export async function PATCH(request) {
 // DELETE /api/cms/routes → Archive a route (soft delete)
 export async function DELETE(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/pages', 'edit'))) return jsonResponse({ error: 'Edit access to Pages & Routes is required.' }, 403);
     const url = new URL(request.url);
     const id = url.searchParams.get('id');
 

@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { FiSearch, FiRefreshCw, FiEdit, FiEye, FiEyeOff, FiGlobe, FiLayers, FiChevronRight, FiChevronDown, FiCheckCircle, FiAlertCircle, FiCopy, FiCheck } from 'react-icons/fi';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 export default function PagesClient({ initialRoutes = [], apiBase, initialError }) {
   const [routes, setRoutes] = useState(initialRoutes);
@@ -13,7 +14,6 @@ export default function PagesClient({ initialRoutes = [], apiBase, initialError 
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [expandedPaths, setExpandedPaths] = useState(new Set());
-  const [currentUser, setCurrentUser] = useState(null);
   const [copiedText, setCopiedText] = useState('');
   const [activeDropdownId, setActiveDropdownId] = useState(null);
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
@@ -39,28 +39,8 @@ export default function PagesClient({ initialRoutes = [], apiBase, initialError 
     }
   };
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        try {
-          setCurrentUser(JSON.parse(userStr));
-        } catch (e) {
-          console.error("Failed to parse user session:", e);
-        }
-      } else {
-        const token = localStorage.getItem("jwt");
-        if (token) {
-          setCurrentUser({ name: "Super Admin", role: "super_admin" });
-        }
-      }
-    }
-  }, []);
-
-  const role = currentUser?.role || 'super_admin';
-  const canEditPages = role !== 'viewer';
-  const canEditSeo = ['super_admin', 'admin', 'seo', 'client'].includes(role);
-  const canViewSeo = ['super_admin', 'admin', 'seo', 'client', 'viewer'].includes(role);
+  const { canEdit: canEditPages } = useAdminPageAccess('/admin/pages');
+  const { canEdit: canEditSeo, canView: canViewSeo } = useAdminPageAccess('/admin/seo');
 
   // Scan routes from project
   const handleScanRoutes = async () => {

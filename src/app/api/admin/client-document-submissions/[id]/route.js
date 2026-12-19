@@ -1,6 +1,7 @@
 import { ID, respond, withSubmissionAdmin } from "@/lib/clientDocumentAdmin";
 import { STORED_DOCUMENT_KEYS } from "@/lib/clientDocumentSubmissions";
 import { serveDocument } from "./serveDocument";
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const projection = {
   reference: 1, company: 1, sponsor: 1, authorizedSignatory: 1, createdAt: 1, updatedAt: 1,
@@ -11,6 +12,7 @@ for (const key of STORED_DOCUMENT_KEYS) {
 }
 
 export async function GET(request, { params }) {
+  if (!(await hasAdminPageAccess('/admin/client-document-submissions', 'view'))) return Response.json({ error: 'View access to Credit Application is required.' }, { status: 403 });
   return withSubmissionAdmin(async collection => {
     const { id } = await params;
     const key = new URL(request.url).searchParams.get("document");

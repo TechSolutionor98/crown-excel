@@ -1,6 +1,7 @@
 import React from 'react';
 import ContactTableClient from './ContactTableClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = {
   title: 'Contact Submissions - Admin',
@@ -13,7 +14,7 @@ export default async function ContactSubmissionsPage() {
   let submissions = [];
 
   try {
-    const res = await fetch(`${apiBase}/api/contact-submissions`, {
+    const res = await adminFetch(`${apiBase}/api/contact-submissions`, {
       cache: 'no-store',
       headers: {
         'Content-Type': 'application/json'

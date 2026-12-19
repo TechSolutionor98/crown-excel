@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.NEXT_PUBLIC_ADMIN_ORIGIN || '*',
@@ -16,6 +17,7 @@ export async function OPTIONS() {
 // GET all appointment links
 export async function GET() {
   try {
+    if (!(await hasAdminPageAccess('/admin/appointments', 'view'))) return NextResponse.json({ error: 'View access to Appointment Links is required.' }, { status: 403, headers: CORS_HEADERS });
     const db = await getDb();
     const doc = await db.collection('appointments').findOne({ _id: 'appointment_links' });
     const links = doc?.links || [];
@@ -29,6 +31,7 @@ export async function GET() {
 // POST – save all appointment links (full replace)
 export async function POST(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/appointments', 'edit'))) return NextResponse.json({ error: 'Edit access to Appointment Links is required.' }, { status: 403, headers: CORS_HEADERS });
     const body = await request.json();
     const links = Array.isArray(body.links) ? body.links : [];
 

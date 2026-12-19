@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { hasEinvoiceAdminAccess } from "@/lib/adminSession";
+import { hasAdminPageAccess } from "@/lib/adminSession";
 import { EINVOICE_COLLECTION, formatDubaiTime } from "@/lib/einvoice";
 import {
   REGISTRATION_HEADERS, REGISTRATION_SORT, normalizeRegistrationSearch, registrationCsvRow, registrationFilter,
@@ -25,7 +25,7 @@ async function* registrationCsv(cursor) {
 
 export async function GET(request) {
   try {
-    if (!await hasEinvoiceAdminAccess()) return new Response("Sign in as an admin.", { status: 403, headers: privateHeaders });
+    if (!await hasAdminPageAccess('/admin/einvoice', 'view')) return new Response("View access to E-invoice Form is required.", { status: 403, headers: privateHeaders });
 
     const query = normalizeRegistrationSearch(new URL(request.url).searchParams.get("q"));
     const collection = (await getDb()).collection(EINVOICE_COLLECTION);

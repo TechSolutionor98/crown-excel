@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -14,6 +15,7 @@ export async function OPTIONS() {
 // GET /api/cms/routes/status → Returns list of currently inactive route paths
 export async function GET(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/pages', 'view'))) return Response.json({ error: 'View access to Pages & Routes is required.' }, { status: 403 });
     const url = new URL(request.url);
     const websiteId = url.searchParams.get('websiteId') || 'default';
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { logActivity } from '@/lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 async function getApplications() {
   const db = await getDb();
@@ -16,6 +17,7 @@ async function saveApplicationMongo({ name, email, phone, position, info }) {
 
 export async function GET() {
   try {
+    if (!(await hasAdminPageAccess('/admin/applications', 'view'))) return NextResponse.json({ error: 'View access to Job Applications is required.' }, { status: 403 });
     const db = await getDb();
     const data = await db.collection('applications').find({}).toArray();
     return NextResponse.json(data);

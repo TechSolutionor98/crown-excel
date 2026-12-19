@@ -1,12 +1,15 @@
 import { CLIENT_DOCUMENT_STATUSES } from "@/lib/clientDocumentSubmissions";
 import { ID, listSubmissions, respond, withSubmissionAdmin } from "@/lib/clientDocumentAdmin";
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 export async function GET(request) {
+  if (!(await hasAdminPageAccess('/admin/client-document-submissions', 'view'))) return Response.json({ error: 'View access to Credit Application is required.' }, { status: 403 });
   const params = Object.fromEntries(new URL(request.url).searchParams);
   return withSubmissionAdmin(async collection => respond(await listSubmissions(collection, params)));
 }
 
 export async function PATCH(request) {
+  if (!(await hasAdminPageAccess('/admin/client-document-submissions', 'edit'))) return Response.json({ error: 'Edit access to Credit Application is required.' }, { status: 403 });
   return withSubmissionAdmin(async collection => {
     if (request.headers.get("sec-fetch-site") === "cross-site") return respond({ message: "Invalid origin." }, 403);
     if (request.headers.get("content-type")?.split(";")[0] !== "application/json") {

@@ -1,6 +1,7 @@
 "use client";
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { FiSearch, FiEdit, FiTrash2, FiPlus, FiCheckCircle, FiAlertCircle, FiCopy, FiCheck, FiExternalLink, FiHelpCircle } from 'react-icons/fi';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 export default function RedirectsClient({ initialRedirects = [], apiBase, initialError }) {
   const [redirects, setRedirects] = useState(initialRedirects);
@@ -10,7 +11,6 @@ export default function RedirectsClient({ initialRedirects = [], apiBase, initia
   const [message, setMessage] = useState(initialError || '');
   const [messageType, setMessageType] = useState(initialError ? 'error' : '');
   const [copiedText, setCopiedText] = useState('');
-  const [currentUser, setCurrentUser] = useState(null);
 
   // Modal states
   const [showModal, setShowModal] = useState(false);
@@ -25,26 +25,7 @@ export default function RedirectsClient({ initialRedirects = [], apiBase, initia
   const [description, setDescription] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        try {
-          setCurrentUser(JSON.parse(userStr));
-        } catch (e) {
-          console.error("Failed to parse user session:", e);
-        }
-      } else {
-        const token = localStorage.getItem("jwt");
-        if (token) {
-          setCurrentUser({ name: "Super Admin", role: "super_admin" });
-        }
-      }
-    }
-  }, []);
-
-  const role = currentUser?.role || 'super_admin';
-  const canEdit = role !== 'viewer';
+  const { canEdit } = useAdminPageAccess('/admin/redirects');
 
   const handleCopy = (text) => {
     if (typeof window !== "undefined" && navigator.clipboard) {

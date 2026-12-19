@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { FiPlus, FiTrash2, FiCalendar, FiEdit2, FiUpload, FiX, FiCheck, FiMail, FiGlobe } from 'react-icons/fi';
 import { FaLinkedinIn, FaTwitter, FaFacebookF, FaInstagram } from 'react-icons/fa';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) {
+  const { canEdit } = useAdminPageAccess('/admin/appointments');
   // Helper to ensure all rich schema fields are initialized
   const normalize = (items) =>
     items.map(l => ({
@@ -34,6 +36,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
   // ── open modal for add new ──────────────────────────────────────────────────
   function openAddModal() {
+    if (!canEdit) return;
     setFormData({
       id: `link_${Date.now()}_${Math.random().toString(36).slice(2)}`,
       name: '',
@@ -55,6 +58,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
   // ── open modal for edit ─────────────────────────────────────────────────────
   function openEditModal(link) {
+    if (!canEdit) return;
     setFormData({
       ...link,
       socials: {
@@ -70,6 +74,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
   // ── delete row ──────────────────────────────────────────────────────────────
   function removeLink(id) {
+    if (!canEdit) return;
     if (!confirm('Are you sure you want to delete this appointment profile?')) return;
     const updated = links.filter(l => l.id !== id);
     setLinks(updated);
@@ -78,6 +83,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
   // ── toggle active/inactive ──────────────────────────────────────────────────
   function toggleActive(id) {
+    if (!canEdit) return;
     const updated = links.map(l => l.id === id ? { ...l, active: !l.active } : l);
     setLinks(updated);
     persistLinks(updated);
@@ -85,6 +91,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
   // ── upload image to Cloudinary ──────────────────────────────────────────────
   async function handleImageUpload(e) {
+    if (!canEdit) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -116,6 +123,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
   // ── save modal changes ──────────────────────────────────────────────────────
   function saveModal(e) {
     e.preventDefault();
+    if (!canEdit) return;
     if (!formData.name.trim() || !formData.url.trim()) {
       alert('Please fill in both Name and Booking URL.');
       return;
@@ -139,6 +147,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
   // ── persist to DB ───────────────────────────────────────────────────────────
   async function persistLinks(linksToSave) {
+    if (!canEdit) return;
     // Only save valid rows that have both name and url
     const valid = linksToSave.filter(l => l.name && l.url);
     setSaving(true);
@@ -183,13 +192,13 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
             </span>
           )}
         </div>
-        <button
+        {canEdit && <button
           onClick={openAddModal}
           className="flex items-center gap-2 px-4 py-2 bg-[#084032] text-white text-sm rounded hover:bg-[#0a5c48] transition-colors duration-200 cursor-pointer"
         >
           <FiPlus size={14} />
           Add Appointment Slot
-        </button>
+        </button>}
       </div>
 
       {/* ── Status message ── */}
@@ -292,7 +301,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
 
                   {/* Status Toggle */}
                   <td className="px-4 py-4 text-center">
-                    <button
+                    {canEdit ? <button
                       onClick={() => toggleActive(link.id)}
                       title={link.active ? 'Click to deactivate' : 'Click to activate'}
                       className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer ${
@@ -303,12 +312,15 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${link.active ? 'bg-green-500' : 'bg-gray-400'}`} />
                       {link.active ? 'Active' : 'Inactive'}
-                    </button>
+                    </button> : <span className={link.active ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-500'}>
+                      <span className={link.active ? 'w-1.5 h-1.5 rounded-full bg-green-500' : 'w-1.5 h-1.5 rounded-full bg-gray-400'} />
+                      {link.active ? 'Active' : 'Inactive'}
+                    </span>}
                   </td>
 
                   {/* Actions */}
                   <td className="px-4 py-4 text-center">
-                    <div className="flex items-center justify-center gap-2">
+                    {canEdit && <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => openEditModal(link)}
                         title="Edit Details"
@@ -323,7 +335,7 @@ export default function AppointmentsClient({ initialLinks = [], apiBase = '' }) 
                       >
                         <FiTrash2 size={14} />
                       </button>
-                    </div>
+                    </div>}
                   </td>
                 </tr>
               ))}

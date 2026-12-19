@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
 import { logActivity } from '@/lib/activity-logger';
 import { revalidateTag, revalidatePath } from 'next/cache';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.NEXT_PUBLIC_ADMIN_ORIGIN || '*',
@@ -64,6 +65,7 @@ async function saveSettings(data) {
 
 export async function GET() {
   try {
+    if (!(await hasAdminPageAccess('/admin/settings', 'view'))) return NextResponse.json({ error: 'View access to Business Settings is required.' }, { status: 403, headers: CORS_HEADERS });
     const settings = await getSettings();
     return NextResponse.json(settings, { headers: CORS_HEADERS });
   } catch (err) {
@@ -74,6 +76,7 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/settings', 'edit'))) return NextResponse.json({ error: 'Edit access to Business Settings is required.' }, { status: 403, headers: CORS_HEADERS });
     const body = await request.json();
     const settings = await saveSettings(body);
     try {

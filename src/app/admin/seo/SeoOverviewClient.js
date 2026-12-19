@@ -1,26 +1,11 @@
 "use client";
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { FiSearch, FiGlobe, FiCheckCircle, FiAlertTriangle, FiXCircle, FiExternalLink, FiCopy, FiCheck } from 'react-icons/fi';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 export default function SeoOverviewClient({ initialPages = [], apiBase }) {
-  const [currentUser, setCurrentUser] = useState(null);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const userStr = localStorage.getItem("user");
-      if (userStr) {
-        try {
-          setCurrentUser(JSON.parse(userStr));
-        } catch (e) {
-          console.error("Failed to parse user session:", e);
-        }
-      }
-    }
-  }, []);
-
-  const role = currentUser?.role || 'super_admin';
-  const canEditSeo = ['super_admin', 'admin', 'seo', 'client'].includes(role);
+  const { canEdit: canEditSeo } = useAdminPageAccess('/admin/seo');
   const [pages, setPages] = useState(initialPages);
   const [search, setSearch] = useState('');
   const [scoreFilter, setScoreFilter] = useState('all');

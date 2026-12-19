@@ -5,7 +5,7 @@ import {
   REGISTRATION_HEADERS, REGISTRATION_SORT, normalizeRegistrationPageSize, normalizeRegistrationSearch,
   registrationCsvRow, registrationFilter, registrationPageHref,
 } from "@/lib/einvoiceRegistrations";
-import { hasEinvoiceAdminAccess } from "@/lib/adminSession";
+import { hasAdminPageAccess } from "@/lib/adminSession";
 import { Inbox } from "lucide-react";
 import SubmissionAttachment from "../components/SubmissionAttachment";
 import RegistrationToolbar from "./RegistrationToolbar";
@@ -135,7 +135,7 @@ export default async function AdminEinvoicePage({ searchParams }) {
   let authorized = false;
   let error;
   try {
-    authorized = await hasEinvoiceAdminAccess();
+    authorized = await hasAdminPageAccess("/admin/einvoice", "view");
     if (authorized) {
       const requested = Number(params.page);
       const filter = registrationFilter(query);

@@ -1,4 +1,5 @@
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 import AppointmentsClient from './AppointmentsClient';
 
 export const metadata = {
@@ -12,7 +13,7 @@ export default async function AppointmentsPage() {
   let links = [];
 
   try {
-    const res = await fetch(`${apiBase}/api/appointments`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/appointments`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       links = data.links || [];

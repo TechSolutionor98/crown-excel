@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { hasEinvoiceAdminAccess } from "@/lib/adminSession";
+import { hasAdminPageAccess } from "@/lib/adminSession";
 import { getDb } from "@/lib/mongodb";
 import {
   CLIENT_DOCUMENT_COLLECTION, CLIENT_DOCUMENT_STATUSES, clientSubmissionFilter,
@@ -12,7 +12,9 @@ export const respond = (data, status = 200) => NextResponse.json(data, { status,
 
 export async function withSubmissionAdmin(handler) {
   try {
-    if (!await hasEinvoiceAdminAccess()) return respond({ message: "Sign in as an administrator." }, 403);
+    if (!await hasAdminPageAccess("/admin/client-document-submissions", "view")) {
+      return respond({ message: "View access to Credit Application is required." }, 403);
+    }
     return await handler((await getDb()).collection(CLIENT_DOCUMENT_COLLECTION));
   } catch (error) {
     console.error("Client document request failed", error.name);

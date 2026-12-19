@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '../../../lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { logActivity } from '../../../lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -70,6 +71,7 @@ export async function GET(req) {
   try {
     const url = new URL(req.url);
     const all = url.searchParams.get('all') === 'true';
+    if (all && !(await hasAdminPageAccess('/admin/reviews', 'view'))) return jsonResponse({ error: 'View access to Reviews is required.' }, 403);
 
     const db = await getDb();
     const col = db.collection('reviews');
@@ -95,6 +97,7 @@ export async function GET(req) {
 // PATCH /api/reviews  -> update review (approve/unapprove)
 export async function PATCH(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/reviews', 'edit'))) return jsonResponse({ error: 'Edit access to Reviews is required.' }, 403);
     const body = await req.json();
     const id = body.id;
     if (!id) return jsonResponse({ error: 'id is required' }, 400);
@@ -123,6 +126,7 @@ export async function PATCH(req) {
 // DELETE /api/reviews?id=...  -> delete a review
 export async function DELETE(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/reviews', 'edit'))) return jsonResponse({ error: 'Edit access to Reviews is required.' }, 403);
     const url = new URL(req.url);
     const id = url.searchParams.get('id');
     if (!id) return jsonResponse({ error: 'id is required' }, 400);

@@ -1,6 +1,7 @@
 import React from 'react';
 import RedirectsClient from './RedirectsClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'URL Redirects - Admin' };
 export const dynamic = 'force-dynamic';
@@ -12,7 +13,7 @@ export default async function RedirectsPage() {
   let fetchError = null;
 
   try {
-    const res = await fetch(`${apiBase}/api/cms/redirects?websiteId=default`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/cms/redirects?websiteId=default`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       redirects = data.redirects || [];

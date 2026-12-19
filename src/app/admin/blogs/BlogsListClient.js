@@ -3,8 +3,10 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 export default function BlogsListClient({ initialData = [], apiBase = '' }) {
+  const { canEdit } = useAdminPageAccess('/admin/blogs');
   const [blogs, setBlogs] = useState(initialData);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -207,12 +209,12 @@ export default function BlogsListClient({ initialData = [], apiBase = '' }) {
       {/* Action Controls */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mb-4">
         <div className="flex items-center flex-wrap gap-2 w-full sm:w-auto">
-          <Link
+          {canEdit && <Link
             href="/admin/blogs/add"
             className="px-4 py-2 bg-[#084032] hover:bg-[#00a63e] text-white font-semibold rounded-lg shadow-xs transition-all duration-200 text-sm cursor-pointer"
           >
             Add Blog Post
-          </Link>
+          </Link>}
           <button
             onClick={refresh}
             disabled={loading}
@@ -224,7 +226,7 @@ export default function BlogsListClient({ initialData = [], apiBase = '' }) {
           </button>
 
           {/* Bulk Author Management Toggle Button (shown only when NOT in bulk mode) */}
-          {!isBulkMode && (
+          {canEdit && !isBulkMode && (
             <button
               type="button"
               onClick={handleEnterBulkMode}
@@ -252,7 +254,7 @@ export default function BlogsListClient({ initialData = [], apiBase = '' }) {
       </div>
 
       {/* Clean, Modern Bulk Author Management Bar (Visible ONLY in Bulk Management Mode) */}
-      {isBulkMode && (
+      {canEdit && isBulkMode && (
         <div className="mb-4 px-4 py-3 bg-gray-50/90 border border-gray-200 rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-xs transition-all duration-200">
           {/* Left: Selection Counter & Helper */}
           <div className="flex items-center gap-3">
@@ -442,6 +444,7 @@ export default function BlogsListClient({ initialData = [], apiBase = '' }) {
                     {/* Status */}
                     <td className="px-4 py-3 align-middle">
                       <button
+                        hidden={!canEdit}
                         onClick={() => togglePublish(blog._id, blog.published)}
                         disabled={loading}
                         className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all border cursor-pointer ${
@@ -479,12 +482,14 @@ export default function BlogsListClient({ initialData = [], apiBase = '' }) {
                           View <span className="text-[10px]">↗</span>
                         </Link>
                         <Link
+                          hidden={!canEdit}
                           href={`/admin/blogs/edit/${blog._id}`}
                           className="px-3 py-1 bg-[#084032] hover:bg-[#00a63e] text-white rounded text-xs font-semibold shadow-xs transition-all"
                         >
                           Edit
                         </Link>
                         <button
+                          hidden={!canEdit}
                           onClick={() => deleteBlog(blog._id, blog.title)}
                           disabled={loading}
                           className="px-3 py-1 border border-red-200 text-red-600 hover:bg-red-50 hover:border-red-300 rounded text-xs font-semibold transition-all cursor-pointer"

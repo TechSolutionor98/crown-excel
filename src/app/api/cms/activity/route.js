@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.NEXT_PUBLIC_ADMIN_ORIGIN || '*',
@@ -18,6 +19,7 @@ function jsonResponse(data, status = 200) {
 // GET /api/cms/activity → List activity logs
 export async function GET(request) {
   try {
+    if (!(await hasAdminPageAccess('/admin/activity', 'view'))) return jsonResponse({ error: 'View access to Activity Logs is required.' }, 403);
     const url = new URL(request.url);
     const websiteId = url.searchParams.get('websiteId') || 'default';
     const action = url.searchParams.get('action');

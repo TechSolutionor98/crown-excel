@@ -2,6 +2,8 @@ import React from 'react';
 import SeoEditorClient from './SeoEditorClient';
 import { ObjectId } from 'mongodb';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
+import { getDb } from '@/lib/mongodb';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -19,15 +21,19 @@ export default async function SeoEditPage({ params }) {
   let isNew = true;
 
   try {
-    // Fetch route info
-    const routesRes = await fetch(`${apiBase}/api/cms/routes?websiteId=default`, { cache: 'no-store' });
-    if (routesRes.ok) {
-      const routesJson = await routesRes.json();
-      routeData = routesJson.routes?.find(r => r._id === routeId) || null;
+    // Read route metadata directly so SEO view access does not require Pages & Routes access.
+    if (ObjectId.isValid(routeId)) {
+      const route = await (await getDb()).collection('cms_routes').findOne({
+        _id: new ObjectId(routeId),
+        websiteId: 'default',
+      });
+      if (route) {
+        routeData = { ...route, _id: route._id.toString() };
+      }
     }
 
     // Fetch SEO data
-    const seoRes = await fetch(`${apiBase}/api/cms/seo?routeId=${routeId}&websiteId=default`, { cache: 'no-store' });
+    const seoRes = await adminFetch(`${apiBase}/api/cms/seo?routeId=${routeId}&websiteId=default`, { cache: 'no-store' });
     if (seoRes.ok) {
       const seoJson = await seoRes.json();
       seoData = seoJson.seo || null;

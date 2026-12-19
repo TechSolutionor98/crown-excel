@@ -3,7 +3,9 @@ import { getDb } from '@/lib/mongodb';
 import { ObjectId } from 'mongodb';
 import crypto from 'crypto';
 import { logActivity } from '@/lib/activity-logger';
-import { getAdminSessionRoles } from '@/lib/adminSession';
+import { hasAdminPageAccess } from '@/lib/adminSession';
+import { normalizePageAccess } from '@/lib/adminAccess';
+import { BUILT_IN_ROLES } from '@/lib/adminRoles';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': process.env.NEXT_PUBLIC_ADMIN_ORIGIN || '*',
@@ -63,6 +65,14 @@ const ROLE_PERMISSIONS = {
   },
 };
 
+async function getRoleDefinitions(db) {
+  const customRoles = await db.collection('cms_roles').find({}).toArray();
+  return new Map([
+    ...BUILT_IN_ROLES.map(role => [role.key, { ...role, builtIn: true }]),
+    ...customRoles.map(role => [role.key, { ...role, builtIn: false }]),
+  ]);
+}
+
 function mergePermissions(rolesList = []) {
   const merged = {
     canEditContent: false,
@@ -87,6 +97,9 @@ function mergePermissions(rolesList = []) {
 // GET /api/cms/users
 export async function GET() {
   try {
+    if (!(await hasAdminPageAccess('/admin/users', 'view'))) {
+      return jsonResponse({ error: 'You do not have permission to view user accounts.' }, 403);
+    }
     const db = await getDb();
     const users = await db.collection('cms_users')
       .find({})
@@ -104,6 +117,7 @@ export async function GET() {
         _id: u._id.toString(),
         role: primaryRole,
         roles: uRoles,
+      ...(u.pageAccess && { pageAccess: u.pageAccess }),
         assignedWebsites: (u.assignedWebsites || []).map(id => id.toString()),
       };
     });
@@ -118,27 +132,27 @@ export async function GET() {
 // POST /api/cms/users → Create new user
 export async function POST(request) {
   try {
-    if (!(await getAdminSessionRoles()).includes('super_admin')) {
-      return jsonResponse({ error: 'Sign in as a super admin to manage users.' }, 403);
+    if (!(await hasAdminPageAccess('/admin/users', 'edit'))) {
+      return jsonResponse({ error: 'You do not have permission to manage user accounts.' }, 403);
     }
     const body = await request.json();
-    const { name, email, password, role = 'editor', roles, assignedWebsites = [] } = body;
+    const { name, email, password, role = 'editor', roles, assignedWebsites = [], pageAccess } = body;
 
     if (!name || !email || !password) {
       return jsonResponse({ error: 'name, email, and password are required' }, 400);
     }
 
-    const selectedRoles = Array.isArray(roles) && roles.length > 0
-      ? roles.filter(r => ROLE_PERMISSIONS[r])
-      : (role && ROLE_PERMISSIONS[role] ? [role] : ['editor']);
+    const db = await getDb();
+    const roleDefinitions = await getRoleDefinitions(db);
+    const requestedRole = Array.isArray(roles) && roles.length > 0 ? roles[0] : role;
+    const selectedRoles = roleDefinitions.has(requestedRole) ? [requestedRole] : ['editor'];
 
     if (selectedRoles.length === 0) {
       return jsonResponse({ error: 'At least one valid role must be selected' }, 400);
     }
 
-    const primaryRole = selectedRoles.includes('super_admin') ? 'super_admin' : selectedRoles[0];
+    const primaryRole = selectedRoles[0];
 
-    const db = await getDb();
     const collection = db.collection('cms_users');
 
     // Check duplicate
@@ -147,6 +161,8 @@ export async function POST(request) {
       return jsonResponse({ error: 'User with this email already exists' }, 409);
     }
 
+    const roleDefinition = roleDefinitions.get(primaryRole);
+    const roleDefaults = normalizePageAccess(roleDefinition?.pageAccess) || {};
     const doc = {
       name,
       email,
@@ -155,6 +171,7 @@ export async function POST(request) {
       roles: selectedRoles,
       assignedWebsites,
       permissions: mergePermissions(selectedRoles),
+      pageAccess: normalizePageAccess(pageAccess) || roleDefaults,
       status: 'active',
       lastLoginAt: null,
       createdAt: new Date().toISOString(),
@@ -181,11 +198,11 @@ export async function POST(request) {
 // PATCH /api/cms/users → Update user
 export async function PATCH(request) {
   try {
-    if (!(await getAdminSessionRoles()).includes('super_admin')) {
-      return jsonResponse({ error: 'Sign in as a super admin to manage users.' }, 403);
+    if (!(await hasAdminPageAccess('/admin/users', 'edit'))) {
+      return jsonResponse({ error: 'You do not have permission to manage user accounts.' }, 403);
     }
     const body = await request.json();
-    const { id, role, roles, assignedWebsites, status, name, email, password } = body;
+    const { id, role, roles, assignedWebsites, pageAccess, status, name, email, password } = body;
 
     if (!id) return jsonResponse({ error: 'id is required' }, 400);
 
@@ -199,20 +216,22 @@ export async function PATCH(request) {
     }
     if (status !== undefined) updateFields.status = status;
     if (roles !== undefined || role !== undefined) {
+      const roleDefinitions = await getRoleDefinitions(db);
       let selectedRoles = [];
       if (Array.isArray(roles)) {
-        selectedRoles = roles.filter(r => ROLE_PERMISSIONS[r]);
-      } else if (typeof role === 'string' && ROLE_PERMISSIONS[role]) {
+        selectedRoles = roles.filter(r => roleDefinitions.has(r)).slice(0, 1);
+      } else if (typeof role === 'string' && roleDefinitions.has(role)) {
         selectedRoles = [role];
       }
       if (selectedRoles.length > 0) {
-        const primaryRole = selectedRoles.includes('super_admin') ? 'super_admin' : selectedRoles[0];
+        const primaryRole = selectedRoles[0];
         updateFields.role = primaryRole;
         updateFields.roles = selectedRoles;
         updateFields.permissions = mergePermissions(selectedRoles);
       }
     }
     if (assignedWebsites !== undefined) updateFields.assignedWebsites = assignedWebsites;
+    if (pageAccess !== undefined) updateFields.pageAccess = normalizePageAccess(pageAccess) || {};
 
     const targetUser = await db.collection('cms_users').findOne({ _id: new ObjectId(id) });
     const targetName = targetUser ? targetUser.name : id;
@@ -242,8 +261,8 @@ export async function PATCH(request) {
 // DELETE /api/cms/users → Delete user
 export async function DELETE(request) {
   try {
-    if (!(await getAdminSessionRoles()).includes('super_admin')) {
-      return jsonResponse({ error: 'Sign in as a super admin to manage users.' }, 403);
+    if (!(await hasAdminPageAccess('/admin/users', 'edit'))) {
+      return jsonResponse({ error: 'You do not have permission to manage user accounts.' }, 403);
     }
     const url = new URL(request.url);
     const id = url.searchParams.get('id');

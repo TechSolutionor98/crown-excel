@@ -25,6 +25,7 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { SEVEN_CATEGORIES } from '@/lib/wholesaleProductsSeed';
+import { useAdminPageAccess } from '@/app/admin/useAdminPageAccess';
 
 // Helper: Parse description string into spec rows { key, value }
 function parseSpecStringToRows(str) {
@@ -103,6 +104,7 @@ function serializeSpecRowsToString(rows) {
 }
 
 export default function WholesaleLandingPageClient() {
+  const { canEdit } = useAdminPageAccess('/admin/wholesale-landing-page');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState(
@@ -478,14 +480,14 @@ export default function WholesaleLandingPageClient() {
             <span className="hidden sm:inline">Refresh</span>
           </button>
 
-          <button
+          {canEdit && <button
             type="button"
             onClick={handleOpenAdd}
             className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-[#084032] hover:bg-[#0c5946] rounded-lg transition-all shadow-xs cursor-pointer"
           >
             <FiPlus className="w-4 h-4" />
             <span>Add Product</span>
-          </button>
+          </button>}
         </div>
       </div>
 
@@ -723,7 +725,7 @@ export default function WholesaleLandingPageClient() {
 
                       {/* Order Controls (Move Up / Down) */}
                       <td className="py-3 px-3.5 text-center whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1 border border-gray-200 rounded-md bg-white p-0.5">
+                        {canEdit ? <div className="inline-flex items-center gap-1 border border-gray-200 rounded-md bg-white p-0.5">
                           <button
                             type="button"
                             onClick={() => handleReorder(product, 'up')}
@@ -748,28 +750,28 @@ export default function WholesaleLandingPageClient() {
                           >
                             <FiArrowDown className="w-3.5 h-3.5" />
                           </button>
-                        </div>
+                        </div> : <span className="text-[11px] text-gray-400">{product.categoryRank}</span>}
                       </td>
 
                       {/* Actions */}
                       <td className="py-3 px-3.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
-                          <button
+                          {canEdit && <button
                             type="button"
                             onClick={() => handleOpenEdit(product)}
                             className="p-1.5 text-gray-600 hover:text-[#084032] hover:bg-emerald-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                             title="Edit Product"
                           >
                             <FiEdit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
+                          </button>}
+                          {canEdit && <button
                             type="button"
                             onClick={() => setDeleteProduct(product)}
                             className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 border border-gray-200 rounded-md transition-colors cursor-pointer"
                             title="Delete Product"
                           >
                             <FiTrash2 className="w-3.5 h-3.5" />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>

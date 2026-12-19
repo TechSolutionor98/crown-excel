@@ -1,13 +1,13 @@
 import { getDb } from "@/lib/mongodb";
 import { EINVOICE_COLLECTION } from "@/lib/einvoice";
-import { hasEinvoiceAdminAccess } from "@/lib/adminSession";
+import { hasAdminPageAccess } from "@/lib/adminSession";
 
 const PRIVATE = { "Cache-Control": "private, no-store" };
 const PREVIEW_TYPES = new Set(["application/pdf", "image/jpeg", "image/png"]);
 
 export async function GET(request, { params }) {
   try {
-    if (!await hasEinvoiceAdminAccess()) return new Response("Sign in as an admin.", { status: 403, headers: PRIVATE });
+    if (!await hasAdminPageAccess('/admin/einvoice', 'view')) return new Response("View access to E-invoice Form is required.", { status: 403, headers: PRIVATE });
     const { id } = await params;
     if (!/^[a-f0-9-]{36}$/.test(id)) return new Response(null, { status: 404, headers: PRIVATE });
 

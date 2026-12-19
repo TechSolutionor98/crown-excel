@@ -1,6 +1,7 @@
 import React from 'react';
 import MediaLibraryClient from './MediaLibraryClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'Media Library - Admin' };
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export default async function MediaPage() {
   let mediaData = { media: [], total: 0, folders: [] };
 
   try {
-    const res = await fetch(`${apiBase}/api/cms/media?websiteId=default&limit=24`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/cms/media?websiteId=default&limit=24`, { cache: 'no-store' });
     if (res.ok) {
       mediaData = await res.json();
     }

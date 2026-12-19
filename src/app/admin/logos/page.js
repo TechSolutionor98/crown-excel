@@ -1,6 +1,7 @@
 import React from 'react';
 import LogoClient from './LogoClient';
 import { getApiBase } from '@/lib/api-helper';
+import { adminFetch } from '@/lib/adminFetch';
 
 export const metadata = { title: 'Logo Management - Admin' };
 export const dynamic = 'force-dynamic';
@@ -11,7 +12,7 @@ export default async function LogosPage() {
   let currentLogo = '/Images/footerlogo.png';
   
   try {
-    const res = await fetch(`${apiBase}/api/logo`, { cache: 'no-store' });
+    const res = await adminFetch(`${apiBase}/api/logo`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
       currentLogo = data.logo || '/Images/footerlogo.png';

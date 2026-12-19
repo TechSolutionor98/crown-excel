@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '../../../../lib/mongodb';
 import { ObjectId } from 'mongodb';
 import { logActivity } from '../../../../lib/activity-logger';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -23,6 +24,7 @@ export async function GET(req) {
     const url = new URL(req.url);
     const blogId = url.searchParams.get('blogId');
     const all = url.searchParams.get('all') === 'true'; // admin views all (approved and unapproved)
+    if (all && !(await hasAdminPageAccess('/admin/blogs/comments', 'view'))) return jsonResponse({ error: 'View access to Comment List is required.' }, 403);
 
     const db = await getDb();
     const col = db.collection('cms_blog_comments');
@@ -123,6 +125,7 @@ export async function POST(req) {
 // PATCH /api/blogs/comments -> update comment (status and/or text)
 export async function PATCH(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/blogs/comments', 'edit'))) return jsonResponse({ error: 'Edit access to Comment List is required.' }, 403);
     const body = await req.json();
     const id = body.id;
     if (!id) return jsonResponse({ error: 'id is required' }, 400);
@@ -176,6 +179,7 @@ export async function PATCH(req) {
 // DELETE /api/blogs/comments?id=... -> delete a comment
 export async function DELETE(req) {
   try {
+    if (!(await hasAdminPageAccess('/admin/blogs/comments', 'edit'))) return jsonResponse({ error: 'Edit access to Comment List is required.' }, 403);
     const url = new URL(req.url);
     const id = url.searchParams.get('id');
     if (!id) return jsonResponse({ error: 'id is required' }, 400);

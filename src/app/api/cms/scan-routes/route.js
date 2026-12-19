@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/mongodb';
+import { hasAdminPageAccess } from '@/lib/adminSession';
 import fs from 'fs';
 import path from 'path';
 
@@ -155,6 +156,7 @@ function scanRootPage(appDir) {
 
 // POST /api/cms/scan-routes → Scan project and save routes
 export async function POST(request) {
+  if (!(await hasAdminPageAccess('/admin/pages', 'edit'))) return NextResponse.json({ error: 'Edit access to Pages & Routes is required.' }, { status: 403 });
   try {
     // Determine the app directory to scan
     const appDir = path.join(process.cwd(), 'src', 'app');
